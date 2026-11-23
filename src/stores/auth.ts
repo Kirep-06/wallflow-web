@@ -1,9 +1,8 @@
 import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
 import { ACCESS_TOKEN_KEY, bindTokenBridge, REFRESH_TOKEN_KEY } from '@/api/http'
-import { mockEngine } from '@/mocks/mockEngine'
 import { authService } from '@/services/auth'
-import { USE_MOCK } from '@/services/config'
+import { loadMockEngine, USE_MOCK } from '@/services/config'
 import type { LoginRequest, PatchProfileRequest, RegisterRequest, TokenPair, UserProfile } from '@/types/api'
 
 const DEMO_GUEST_FLAG = 'wf_demo_guest'
@@ -56,7 +55,7 @@ export const useAuthStore = defineStore('auth', () => {
     safeStorageRemove(ACCESS_TOKEN_KEY)
     safeStorageRemove(REFRESH_TOKEN_KEY)
     if (USE_MOCK) {
-      mockEngine.setCurrentUserByToken(null)
+      void loadMockEngine().then((m) => m.setCurrentUserByToken(null))
     }
     sessionVersion.value += 1
   }
@@ -73,6 +72,7 @@ export const useAuthStore = defineStore('auth', () => {
     if (hydrated.value) return
 
     if (USE_MOCK) {
+      const mockEngine = await loadMockEngine()
       // 演示模式下首次打开默认以已登录演示态进入，若用户曾手动切换游客态则保持游客态
       const isGuest = safeStorageGet(DEMO_GUEST_FLAG) === '1'
       if (isGuest) {
@@ -171,14 +171,15 @@ export const useAuthStore = defineStore('auth', () => {
     return updated
   }
 
-  /** 一键切换「游客态 / 已登录演示态」，便于第一阶段全状态预览 */
-  function toggleDemoAuth(): boolean {
+  /** 一键切换「游客态 / 已登录演示态」，仅演示模式下生效 */
+  async function toggleDemoAuth(): Promise<boolean> {
     if (!USE_MOCK) return isAuthenticated.value
     if (isAuthenticated.value) {
       safeStorageSet(DEMO_GUEST_FLAG, '1')
       clearSession()
       return false
     }
+    const mockEngine = await loadMockEngine()
     const demoUser = mockEngine.setDemoSession(true)
     if (demoUser) {
       safeStorageRemove(DEMO_GUEST_FLAG)

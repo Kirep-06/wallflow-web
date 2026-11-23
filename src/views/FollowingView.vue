@@ -89,8 +89,8 @@ async function handleLoadMore(): Promise<void> {
   }
 }
 
-function handleQuickDemoLogin(): void {
-  authStore.toggleDemoAuth()
+async function handleQuickDemoLogin(): Promise<void> {
+  await authStore.toggleDemoAuth()
   feedStore.resetHotCache()
   toast.success('已切换至演示登录态，正在加载关注流')
 }

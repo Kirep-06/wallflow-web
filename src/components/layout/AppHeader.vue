@@ -42,8 +42,8 @@ function isNavActive(to: string): boolean {
   return currentPath.value.startsWith(to)
 }
 
-function handleToggleDemo(): void {
-  const nextLoggedIn = authStore.toggleDemoAuth()
+async function handleToggleDemo(): Promise<void> {
+  const nextLoggedIn = await authStore.toggleDemoAuth()
   feedStore.resetHotCache()
   userMenuOpen.value = false
   mobileMenuOpen.value = false
