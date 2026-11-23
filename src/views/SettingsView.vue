@@ -158,8 +158,8 @@ onUnmounted(() => revokeAvatarPreview())
 <template>
   <section class="gallery-container py-7 sm:py-10">
     <div class="mx-auto max-w-2xl space-y-6">
-      <div class="border-b border-white/[0.06] pb-4">
-        <h1 class="text-xl sm:text-2xl font-semibold tracking-tight text-ink">个人设置</h1>
+      <div class="border-b border-white/[0.06] pb-3.5">
+        <h1 class="text-lg sm:text-xl font-medium tracking-tight text-ink">个人设置</h1>
       </div>
 
       <form

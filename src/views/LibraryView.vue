@@ -146,9 +146,9 @@ onMounted(() => void fetchList())
 </script>
 
 <template>
-  <section class="gallery-container py-5 sm:py-7">
-    <div class="mb-6 flex flex-wrap items-center justify-between gap-4 border-b border-white/[0.06] pb-4">
-      <h1 class="text-xl sm:text-2xl font-semibold tracking-tight text-ink">
+  <section class="gallery-container py-5 sm:py-6">
+    <div class="mb-5 flex flex-wrap items-center justify-between gap-4 border-b border-white/[0.06] pb-3.5">
+      <h1 class="text-lg sm:text-xl font-medium tracking-tight text-ink">
         收藏与赞过
       </h1>
 

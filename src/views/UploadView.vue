@@ -306,14 +306,14 @@ onUnmounted(() => {
 
 <template>
   <section class="gallery-container py-5 sm:py-8">
-    <div class="mb-6 flex flex-wrap items-end justify-between gap-3 border-b border-white/[0.06] pb-4">
-      <div>
-        <h1 class="text-xl sm:text-2xl font-semibold tracking-tight text-ink">
+    <div class="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.06] pb-3.5">
+      <div class="flex flex-wrap items-baseline gap-3">
+        <h1 class="text-lg sm:text-xl font-medium tracking-tight text-ink">
           投稿壁纸
         </h1>
-        <p class="mt-1 text-xs sm:text-sm text-ink-muted">
-          支持 JPG、PNG、WebP 原图，单张 20 MB 以内，长边 ≥ 1280px 且短边 ≥ 480px
-        </p>
+        <span class="text-xs text-ink-subtle tabular-nums">
+          JPG / PNG / WebP · ≤ 20 MB · ≥ 1280×480
+        </span>
       </div>
 
       <button

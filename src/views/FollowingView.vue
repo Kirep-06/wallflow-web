@@ -146,13 +146,13 @@ onMounted(() => {
 
     <!-- 已登录态：关注动态流 -->
     <template v-else>
-      <div class="mb-5 flex flex-wrap items-center justify-between gap-4 border-b border-white/[0.06] pb-4">
-        <div class="flex items-baseline gap-3">
-          <h1 class="text-xl sm:text-2xl font-semibold tracking-tight text-ink">
+      <div class="mb-5 flex flex-wrap items-center justify-between gap-4 border-b border-white/[0.06] pb-3.5">
+        <div class="flex items-baseline gap-2.5">
+          <h1 class="text-lg sm:text-xl font-medium tracking-tight text-ink">
             关注动态
           </h1>
           <span v-if="followingUsers.length > 0" class="text-xs text-ink-subtle tabular-nums">
-            已关注 {{ followingUsers.length }} 位创作者
+            {{ followingUsers.length }} 位创作者
           </span>
         </div>
 

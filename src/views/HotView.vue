@@ -118,21 +118,16 @@ onMounted(() => {
 </script>
 
 <template>
-  <section class="gallery-container py-6 sm:py-8">
+  <section class="gallery-container py-5 sm:py-6">
     <!-- 顶部榜单栏 -->
-    <div class="mb-6 flex flex-wrap items-center justify-between gap-4 border-b border-white/[0.06] pb-4">
-      <div>
-        <div class="flex items-baseline gap-2.5">
-          <h1 class="text-xl sm:text-2xl font-semibold tracking-tight text-ink">
-            热门榜
-          </h1>
-          <span class="text-xs font-medium tracking-wider uppercase text-ink-subtle tabular-nums">
-            TOP 100
-          </span>
-        </div>
-        <p class="mt-1 text-xs sm:text-sm text-ink-muted">
-          综合近期喜爱、收藏与下载热度实时更新
-        </p>
+    <div class="mb-5 flex flex-wrap items-center justify-between gap-4 border-b border-white/[0.06] pb-3.5">
+      <div class="flex items-baseline gap-2.5">
+        <h1 class="text-lg sm:text-xl font-medium tracking-tight text-ink">
+          热门榜
+        </h1>
+        <span class="text-xs font-normal tracking-widest uppercase text-ink-subtle tabular-nums">
+          TOP 100
+        </span>
       </div>
 
       <button
