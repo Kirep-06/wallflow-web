@@ -62,14 +62,14 @@ async function handleToggle(): Promise<void> {
     v-if="!isSelf"
     type="button"
     :disabled="loading"
-    class="inline-flex items-center justify-center gap-1.5 rounded-full font-medium transition-all duration-150 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed shrink-0"
+    class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors duration-150 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed shrink-0"
     :class="[
-      size === 'sm' ? 'h-8 px-3.5 text-xs' : 'h-9 px-4 text-sm',
+      size === 'sm' ? 'h-8 px-3 text-xs' : 'h-9 px-4 text-sm',
       isFollowing
         ? hovered
           ? 'bg-rose-500/12 text-rose-300 border border-rose-500/35'
-          : 'bg-white/[0.06] text-[#D8DEE9] border border-white/[0.12] hover:border-white/20'
-        : 'bg-[#F3F5F8] text-[#0B0D10] hover:bg-white border border-transparent',
+          : 'bg-white/[0.06] text-ink border border-white/[0.12] hover:border-white/20'
+        : 'bg-ink text-canvas hover:bg-white border border-transparent',
     ]"
     @mouseenter="hovered = true"
     @mouseleave="hovered = false"

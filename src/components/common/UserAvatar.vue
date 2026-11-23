@@ -32,24 +32,23 @@ const initial = computed(() => {
   return clean.charAt(0).toUpperCase()
 })
 
-const GRADIENTS = [
-  'from-sky-500 to-indigo-600',
-  'from-emerald-500 to-teal-600',
-  'from-violet-500 to-fuchsia-600',
-  'from-amber-500 to-orange-600',
-  'from-rose-500 to-pink-600',
-  'from-cyan-500 to-blue-600',
-  'from-indigo-500 to-purple-600',
-  'from-teal-500 to-cyan-600',
+/** 暗房低饱和中性色调池（克制区分创作者，不抢画作色彩） */
+const TONES = [
+  'bg-zinc-800 text-zinc-100 border-white/[0.14]',
+  'bg-stone-800 text-stone-100 border-stone-400/20',
+  'bg-neutral-800 text-neutral-100 border-white/[0.14]',
+  'bg-[#1C1F24] text-zinc-100 border-white/[0.14]',
+  'bg-[#211E1C] text-stone-100 border-amber-200/15',
+  'bg-[#1B2120] text-zinc-100 border-emerald-200/15',
 ]
 
-const gradientClass = computed(() => {
+const toneClass = computed(() => {
   const str = props.name || 'W'
   let hash = 0
   for (let i = 0; i < str.length; i++) {
     hash = (hash * 31 + str.charCodeAt(i)) >>> 0
   }
-  return GRADIENTS[hash % GRADIENTS.length]
+  return TONES[hash % TONES.length]
 })
 
 const sizeClass = computed(() => {
@@ -70,11 +69,11 @@ const sizeClass = computed(() => {
 
 <template>
   <div
-    class="relative shrink-0 overflow-hidden rounded-full select-none flex items-center justify-center font-semibold text-white"
+    class="relative shrink-0 overflow-hidden rounded-full select-none flex items-center justify-center font-medium border"
     :class="[
       sizeClass,
       ring ? 'ring-2 ring-white/15' : '',
-      !showImage ? `bg-gradient-to-br ${gradientClass}` : 'bg-[#171B23]',
+      !showImage ? toneClass : 'bg-surface-elevated border-white/[0.1]',
     ]"
   >
     <img
@@ -83,6 +82,7 @@ const sizeClass = computed(() => {
       :alt="name"
       class="h-full w-full object-cover"
       loading="lazy"
+      decoding="async"
       @error="loadError = true"
     />
     <span v-else class="leading-none">{{ initial }}</span>

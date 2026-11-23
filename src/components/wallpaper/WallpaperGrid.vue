@@ -130,7 +130,7 @@ const skeletonColumns = computed<string[][]>(() => {
         <div
           v-for="(ratio, idx) in col"
           :key="idx"
-          class="w-full rounded-xl skeleton-shimmer border border-white/[0.04]"
+          class="w-full rounded-lg skeleton-shimmer border border-white/[0.04]"
           :style="{ aspectRatio: ratio }"
         />
       </div>
@@ -161,14 +161,14 @@ const skeletonColumns = computed<string[][]>(() => {
           v-if="hasMore"
           type="button"
           :disabled="loadingMore"
-          class="inline-flex items-center gap-2 h-10 rounded-full border border-white/[0.1] bg-white/[0.04] px-6 text-sm font-medium text-[#E5E9F0] hover:bg-white/[0.09] hover:border-white/20 transition cursor-pointer disabled:opacity-60"
+          class="inline-flex items-center gap-2 h-9 rounded-md border border-white/[0.1] bg-white/[0.04] px-5 text-sm font-medium text-ink hover:bg-white/[0.09] hover:border-white/20 transition-colors cursor-pointer disabled:opacity-60"
           @click="emit('loadMore')"
         >
-          <Loader2 v-if="loadingMore" class="h-4 w-4 animate-spin text-sky-400" />
+          <Loader2 v-if="loadingMore" class="h-4 w-4 animate-spin text-ink-muted" />
           <span>{{ loadingMore ? '正在加载更多...' : '加载更多壁纸' }}</span>
         </button>
 
-        <div v-else class="flex items-center gap-3 text-xs text-[#647082]">
+        <div v-else class="flex items-center gap-3 text-xs text-ink-subtle">
           <span class="h-px w-8 bg-white/[0.08]" />
           <span>{{ endText }}</span>
           <span class="h-px w-8 bg-white/[0.08]" />

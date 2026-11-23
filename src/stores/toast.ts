@@ -3,19 +3,30 @@ import { defineStore } from 'pinia'
 
 export type ToastType = 'success' | 'info' | 'warning' | 'error'
 
+export interface ToastAction {
+  label: string
+  onClick: () => void | Promise<void>
+}
+
 export interface ToastMessage {
   id: number
   type: ToastType
   text: string
+  action?: ToastAction
 }
 
 export const useToastStore = defineStore('toast', () => {
   const items = ref<ToastMessage[]>([])
   let seq = 1
 
-  function show(text: string, type: ToastType = 'info', duration = 3000): void {
+  function show(
+    text: string,
+    type: ToastType = 'info',
+    duration = 3000,
+    action?: ToastAction,
+  ): void {
     const id = seq++
-    items.value.push({ id, type, text })
+    items.value.push({ id, type, text, action })
     if (items.value.length > 4) {
       items.value.shift()
     }
@@ -35,8 +46,8 @@ export const useToastStore = defineStore('toast', () => {
     items,
     show,
     dismiss,
-    success: (text: string) => show(text, 'success'),
-    info: (text: string) => show(text, 'info'),
+    success: (text: string, action?: ToastAction) => show(text, 'success', action ? 4500 : 3000, action),
+    info: (text: string, action?: ToastAction) => show(text, 'info', action ? 4500 : 3000, action),
     warning: (text: string) => show(text, 'warning'),
     error: (text: string) => show(text, 'error', 3800),
   }
