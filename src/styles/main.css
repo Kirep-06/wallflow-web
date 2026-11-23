@@ -1,0 +1,105 @@
+@import "tailwindcss";
+
+@theme {
+  --color-canvas: #0B0D10;
+  --color-surface: #12151B;
+  --color-surface-elevated: #171B23;
+  --color-surface-hover: #1E2430;
+  --color-ink: #F3F5F8;
+  --color-ink-muted: #9AA4B2;
+  --color-ink-subtle: #647082;
+  --color-accent: #38BDF8;
+  --font-sans: "Inter", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+}
+
+@layer base {
+  html {
+    background-color: #0B0D10;
+    color: #F3F5F8;
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background-color: #0B0D10;
+    color: #F3F5F8;
+    overflow-x: hidden;
+  }
+
+  /* 暗色精致滚动条 */
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: #0B0D10;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: rgba(148, 163, 184, 0.22);
+    border-radius: 9999px;
+    border: 2px solid #0B0D10;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgba(148, 163, 184, 0.38);
+  }
+}
+
+/* 隐藏横向筛选条滚动条 */
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* 卡片骨架闪烁 */
+@keyframes shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.skeleton-shimmer {
+  background: linear-gradient(
+    90deg,
+    #141820 25%,
+    #1B212C 50%,
+    #141820 75%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.6s ease-in-out infinite;
+}
+
+/* 画廊容器最大宽度与响应式侧边距 */
+.gallery-container {
+  width: 100%;
+  max-width: 1480px;
+  margin-left: auto;
+  margin-right: auto;
+  padding-left: 1rem;
+  padding-right: 1rem;
+}
+
+@media (min-width: 640px) {
+  .gallery-container {
+    padding-left: 1.5rem;
+    padding-right: 1.5rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .gallery-container {
+    padding-left: 2rem;
+    padding-right: 2rem;
+  }
+}
