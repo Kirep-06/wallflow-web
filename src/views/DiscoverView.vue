@@ -22,6 +22,7 @@ const nextCursor = ref('')
 const hasMore = ref(false)
 const loading = ref(true)
 const loadingMore = ref(false)
+const loadError = ref('')
 
 /** 单维互斥筛选状态：categoryId 与 tagId 最多仅一个非空 */
 const activeCategoryId = ref('')
@@ -54,6 +55,7 @@ function syncFilterFromRoute(): void {
 
 async function fetchFirstPage(): Promise<void> {
   loading.value = true
+  loadError.value = ''
   nextCursor.value = ''
   try {
     const page = await wallpaperService.listWallpapers({
@@ -65,7 +67,9 @@ async function fetchFirstPage(): Promise<void> {
     nextCursor.value = page.next_cursor
     hasMore.value = page.has_more
   } catch (err) {
-    toast.error(getFriendlyErrorMessage(err))
+    const msg = getFriendlyErrorMessage(err)
+    loadError.value = msg
+    toast.error(msg)
   } finally {
     loading.value = false
   }
@@ -239,9 +243,26 @@ onMounted(async () => {
       </div>
     </div>
 
+    <!-- 加载失败态 -->
+    <EmptyState
+      v-if="!loading && loadError && items.length === 0"
+      title="壁纸加载失败"
+      :description="loadError"
+    >
+      <template #action>
+        <button
+          type="button"
+          class="h-9 rounded-md bg-ink px-5 text-sm font-medium text-canvas hover:bg-white transition-colors cursor-pointer"
+          @click="fetchFirstPage"
+        >
+          重新加载
+        </button>
+      </template>
+    </EmptyState>
+
     <!-- 空态 -->
     <EmptyState
-      v-if="!loading && items.length === 0"
+      v-else-if="!loading && items.length === 0"
       title="当前筛选下暂无壁纸"
       description="换一个分类或标签试试，或者查看全站全部壁纸。"
     >

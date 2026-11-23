@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref, watch } from 'vue'
-import { Flame, RefreshCw } from 'lucide-vue-next'
+import { RefreshCw } from 'lucide-vue-next'
 import { ApiError, ErrorCode, getFriendlyErrorMessage } from '@/api/errors'
 import EmptyState from '@/components/common/EmptyState.vue'
 import WallpaperGrid from '@/components/wallpaper/WallpaperGrid.vue'
@@ -20,9 +20,11 @@ const loading = ref(false)
 const refreshing = ref(false)
 const loadingMore = ref(false)
 const updatedBanner = ref(false)
+const loadError = ref('')
 
 async function fetchFirstPage(options?: { manual?: boolean; forceBump?: boolean }): Promise<void> {
   const hasCache = feedStore.hotItems.length > 0
+  loadError.value = ''
   if (options?.manual) {
     refreshing.value = true
   } else if (!hasCache) {
@@ -52,7 +54,9 @@ async function fetchFirstPage(options?: { manual?: boolean; forceBump?: boolean 
       updatedBanner.value = true
     }
   } catch (err) {
-    toast.error(getFriendlyErrorMessage(err))
+    const msg = getFriendlyErrorMessage(err)
+    loadError.value = msg
+    toast.error(msg)
   } finally {
     loading.value = false
     refreshing.value = false
@@ -116,13 +120,15 @@ onMounted(() => {
 <template>
   <section class="gallery-container py-6 sm:py-8">
     <!-- 顶部榜单栏 -->
-    <div class="mb-6 flex flex-wrap items-center justify-between gap-4 border-b border-white/[0.06] pb-5">
+    <div class="mb-6 flex flex-wrap items-center justify-between gap-4 border-b border-white/[0.06] pb-4">
       <div>
-        <div class="flex items-center gap-2.5">
-          <Flame class="h-5 w-5 text-amber-400" />
+        <div class="flex items-baseline gap-2.5">
           <h1 class="text-xl sm:text-2xl font-semibold tracking-tight text-ink">
-            热门榜 Top 100
+            热门榜
           </h1>
+          <span class="text-xs font-medium tracking-wider uppercase text-ink-subtle tabular-nums">
+            TOP 100
+          </span>
         </div>
         <p class="mt-1 text-xs sm:text-sm text-ink-muted">
           综合近期喜爱、收藏与下载热度实时更新
@@ -132,7 +138,7 @@ onMounted(() => {
       <button
         type="button"
         :disabled="refreshing"
-        class="inline-flex items-center gap-2 h-8 rounded-md border border-white/[0.1] bg-white/[0.04] px-3.5 text-xs font-medium text-ink hover:bg-white/[0.09] hover:border-white/20 transition-colors cursor-pointer disabled:opacity-60"
+        class="inline-flex items-center gap-1.5 h-8 rounded-md border border-white/[0.1] bg-white/[0.04] px-3 text-xs font-medium text-ink hover:bg-white/[0.09] hover:border-white/20 transition-colors cursor-pointer disabled:opacity-60"
         @click="handleManualRefresh"
       >
         <RefreshCw class="h-3.5 w-3.5 text-ink-muted" :class="refreshing ? 'animate-spin' : ''" />
@@ -155,9 +161,26 @@ onMounted(() => {
       </button>
     </div>
 
+    <!-- 加载失败态 -->
+    <EmptyState
+      v-if="!loading && loadError && feedStore.hotItems.length === 0"
+      title="热门榜加载失败"
+      :description="loadError"
+    >
+      <template #action>
+        <button
+          type="button"
+          class="h-9 rounded-md bg-ink px-5 text-sm font-medium text-canvas hover:bg-white transition-colors cursor-pointer"
+          @click="fetchFirstPage()"
+        >
+          重新加载
+        </button>
+      </template>
+    </EmptyState>
+
     <!-- 空态 -->
     <EmptyState
-      v-if="!loading && feedStore.hotItems.length === 0"
+      v-else-if="!loading && feedStore.hotItems.length === 0"
       title="热门榜暂无上榜作品"
       description="稍后刷新试试，或前往发现页探索更多最新壁纸。"
     />

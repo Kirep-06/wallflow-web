@@ -228,7 +228,7 @@ onMounted(() => void initPage())
         <template #action>
           <RouterLink
             to="/"
-            class="inline-flex items-center h-10 rounded-full bg-[#F3F5F8] px-6 text-sm font-medium text-[#0B0D10] hover:bg-white transition"
+            class="inline-flex items-center h-9 rounded-md bg-ink px-5 text-sm font-medium text-canvas hover:bg-white transition-colors"
           >
             返回首页发现
           </RouterLink>
@@ -240,17 +240,17 @@ onMounted(() => void initPage())
     <template v-else>
       <!-- 顶部氛围头图区 -->
       <div class="relative border-b border-white/[0.06] overflow-hidden">
-        <div class="absolute inset-0 bg-[#10141C]">
+        <div class="absolute inset-0 bg-surface">
           <img
             v-if="coverImage"
             :src="coverImage"
             alt=""
-            class="h-full w-full object-cover opacity-28 blur-2xl scale-110"
+            class="h-full w-full object-cover opacity-22 blur-2xl scale-110"
           />
-          <div class="absolute inset-0 bg-gradient-to-b from-[#0B0D10]/35 via-[#0B0D10]/75 to-[#0B0D10]" />
+          <div class="absolute inset-0 bg-gradient-to-b from-canvas/40 via-canvas/80 to-canvas" />
         </div>
 
-        <div class="relative gallery-container pt-10 pb-8 sm:pt-14 sm:pb-10">
+        <div class="relative gallery-container pt-9 pb-6 sm:pt-12 sm:pb-8">
           <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-6">
             <div class="flex flex-col sm:flex-row sm:items-center gap-5 min-w-0">
               <UserAvatar
@@ -260,69 +260,37 @@ onMounted(() => void initPage())
                 ring
               />
               <div class="min-w-0 space-y-2">
-                <div class="flex flex-wrap items-center gap-2.5">
-                  <h1 class="text-2xl sm:text-3xl font-semibold tracking-tight text-[#F3F5F8]">
+                <div class="flex flex-wrap items-baseline gap-2.5">
+                  <h1 class="text-2xl sm:text-3xl font-semibold tracking-tight text-ink">
                     {{ profile.nickname }}
                   </h1>
-                  <span class="text-sm text-[#647082]">@{{ profile.username }}</span>
+                  <span class="text-sm text-ink-subtle">@{{ profile.username }}</span>
                 </div>
 
-                <p class="max-w-2xl text-sm leading-relaxed text-[#B8C1CE]">
-                  {{ profile.bio || '这位创作者很低调，还没有写下个人简介。' }}
+                <p class="max-w-2xl text-sm leading-relaxed text-ink-muted">
+                  {{ profile.bio || '这位创作者暂未填写个人简介。' }}
                 </p>
 
-                <div class="flex flex-wrap items-center gap-5 pt-1 text-sm">
-                  <button
-                    type="button"
-                    class="group flex items-baseline gap-1.5 cursor-pointer"
-                    @click="switchTab('wallpapers')"
-                  >
-                    <span class="font-semibold tabular-nums text-[#F3F5F8]">
-                      {{ formatCount(profile.wallpaper_count) }}
-                    </span>
-                    <span class="text-xs text-[#9AA4B2] group-hover:text-white transition">作品</span>
-                  </button>
-                  <button
-                    type="button"
-                    class="group flex items-baseline gap-1.5 cursor-pointer"
-                    @click="switchTab('following')"
-                  >
-                    <span class="font-semibold tabular-nums text-[#F3F5F8]">
-                      {{ formatCount(profile.following_count) }}
-                    </span>
-                    <span class="text-xs text-[#9AA4B2] group-hover:text-white transition">关注</span>
-                  </button>
-                  <button
-                    type="button"
-                    class="group flex items-baseline gap-1.5 cursor-pointer"
-                    @click="switchTab('followers')"
-                  >
-                    <span class="font-semibold tabular-nums text-[#F3F5F8]">
-                      {{ formatCount(profile.follower_count) }}
-                    </span>
-                    <span class="text-xs text-[#9AA4B2] group-hover:text-white transition">粉丝</span>
-                  </button>
-                  <span class="hidden sm:inline-flex items-center gap-1 text-xs text-[#647082]">
-                    <Calendar class="h-3.5 w-3.5" />
-                    加入于 {{ formatFullDate(profile.created_at) }}
-                  </span>
+                <div class="flex items-center gap-1.5 text-xs text-ink-subtle pt-0.5">
+                  <Calendar class="h-3.5 w-3.5" />
+                  <span>加入于 {{ formatFullDate(profile.created_at) }}</span>
                 </div>
               </div>
             </div>
 
             <!-- 操作按钮：本人显示编辑/投稿，他人显示关注按钮 -->
-            <div class="flex items-center gap-2.5 shrink-0">
+            <div class="flex items-center gap-2 shrink-0">
               <template v-if="isSelf">
                 <RouterLink
                   to="/settings"
-                  class="inline-flex items-center gap-1.5 h-9 rounded-full border border-white/[0.12] bg-white/[0.05] px-4 text-sm font-medium text-[#E5E9F0] hover:bg-white/[0.1] transition"
+                  class="inline-flex items-center gap-1.5 h-9 rounded-md border border-white/[0.12] bg-white/[0.05] px-3.5 text-sm font-medium text-ink hover:bg-white/[0.1] transition-colors"
                 >
                   <Settings class="h-3.5 w-3.5" />
                   <span>编辑资料</span>
                 </RouterLink>
                 <RouterLink
                   to="/upload"
-                  class="inline-flex items-center gap-1.5 h-9 rounded-full bg-[#F3F5F8] px-4 text-sm font-medium text-[#0B0D10] hover:bg-white transition"
+                  class="inline-flex items-center gap-1.5 h-9 rounded-md bg-ink px-3.5 text-sm font-medium text-canvas hover:bg-white transition-colors"
                 >
                   <Upload class="h-3.5 w-3.5" />
                   <span>投稿新作</span>
@@ -338,50 +306,60 @@ onMounted(() => void initPage())
           </div>
 
           <!-- 子 Tab 导航 -->
-          <div class="mt-8 flex items-center gap-1.5 border-t border-white/[0.06] pt-4">
+          <div
+            role="tablist"
+            aria-label="创作者主页分栏"
+            class="mt-7 flex items-center gap-1.5 border-t border-white/[0.06] pt-4"
+          >
             <button
               type="button"
-              class="inline-flex items-center gap-1.5 h-9 rounded-full px-4 text-sm font-medium transition cursor-pointer"
+              role="tab"
+              :aria-selected="activeTab === 'wallpapers'"
+              class="inline-flex items-center gap-1.5 h-8 rounded-md px-3.5 text-sm font-medium transition-colors cursor-pointer"
               :class="
                 activeTab === 'wallpapers'
-                  ? 'bg-white/[0.12] text-white'
-                  : 'text-[#9AA4B2] hover:bg-white/[0.05] hover:text-white'
+                  ? 'bg-ink text-canvas'
+                  : 'text-ink-muted hover:bg-white/[0.05] hover:text-ink'
               "
               @click="switchTab('wallpapers')"
             >
               <Image class="h-3.5 w-3.5" />
               <span>作品</span>
-              <span class="text-xs tabular-nums opacity-70">{{ profile.wallpaper_count }}</span>
+              <span class="text-xs tabular-nums opacity-75">{{ formatCount(profile.wallpaper_count) }}</span>
             </button>
 
             <button
               type="button"
-              class="inline-flex items-center gap-1.5 h-9 rounded-full px-4 text-sm font-medium transition cursor-pointer"
+              role="tab"
+              :aria-selected="activeTab === 'following'"
+              class="inline-flex items-center gap-1.5 h-8 rounded-md px-3.5 text-sm font-medium transition-colors cursor-pointer"
               :class="
                 activeTab === 'following'
-                  ? 'bg-white/[0.12] text-white'
-                  : 'text-[#9AA4B2] hover:bg-white/[0.05] hover:text-white'
+                  ? 'bg-ink text-canvas'
+                  : 'text-ink-muted hover:bg-white/[0.05] hover:text-ink'
               "
               @click="switchTab('following')"
             >
               <UserCheck class="h-3.5 w-3.5" />
               <span>关注</span>
-              <span class="text-xs tabular-nums opacity-70">{{ profile.following_count }}</span>
+              <span class="text-xs tabular-nums opacity-75">{{ formatCount(profile.following_count) }}</span>
             </button>
 
             <button
               type="button"
-              class="inline-flex items-center gap-1.5 h-9 rounded-full px-4 text-sm font-medium transition cursor-pointer"
+              role="tab"
+              :aria-selected="activeTab === 'followers'"
+              class="inline-flex items-center gap-1.5 h-8 rounded-md px-3.5 text-sm font-medium transition-colors cursor-pointer"
               :class="
                 activeTab === 'followers'
-                  ? 'bg-white/[0.12] text-white'
-                  : 'text-[#9AA4B2] hover:bg-white/[0.05] hover:text-white'
+                  ? 'bg-ink text-canvas'
+                  : 'text-ink-muted hover:bg-white/[0.05] hover:text-ink'
               "
               @click="switchTab('followers')"
             >
               <Users class="h-3.5 w-3.5" />
               <span>粉丝</span>
-              <span class="text-xs tabular-nums opacity-70">{{ profile.follower_count }}</span>
+              <span class="text-xs tabular-nums opacity-75">{{ formatCount(profile.follower_count) }}</span>
             </button>
           </div>
         </div>
@@ -394,13 +372,13 @@ onMounted(() => void initPage())
           <EmptyState
             v-if="!wpLoading && wallpapers.length === 0"
             :title="isSelf ? '你还没有投稿壁纸' : '该创作者暂未发布作品'"
-            :description="isSelf ? '上传你的第一张 4K 高清壁纸，与全站爱好者分享视觉灵感。' : '去首页发现更多其他创作者的精选壁纸吧。'"
+            :description="isSelf ? '上传你的第一张高清壁纸，与全站爱好者分享。' : '去首页发现更多其他创作者的精选壁纸吧。'"
             compact
           >
             <template v-if="isSelf" #action>
               <RouterLink
                 to="/upload"
-                class="inline-flex items-center h-9 rounded-full bg-[#F3F5F8] px-5 text-sm font-medium text-[#0B0D10] hover:bg-white transition"
+                class="inline-flex items-center h-9 rounded-md bg-ink px-5 text-sm font-medium text-canvas hover:bg-white transition-colors"
               >
                 去投稿
               </RouterLink>
@@ -422,13 +400,13 @@ onMounted(() => void initPage())
         <!-- 关注 / 粉丝用户卡片列表 -->
         <template v-else>
           <div v-if="followLoading" class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div v-for="i in 4" :key="i" class="h-24 rounded-2xl skeleton-shimmer" />
+            <div v-for="i in 4" :key="i" class="h-24 rounded-xl skeleton-shimmer" />
           </div>
 
           <EmptyState
             v-else-if="followList.length === 0"
             :title="activeTab === 'following' ? '暂无关注任何创作者' : '还没有粉丝关注'"
-            description="活跃投稿与点赞互动能够吸引更多同好关注。"
+            description="持续分享优质作品会吸引更多同好关注。"
             compact
           />
 
@@ -437,21 +415,21 @@ onMounted(() => void initPage())
               <div
                 v-for="item in followList"
                 :key="item.id"
-                class="flex items-center justify-between gap-4 rounded-2xl border border-white/[0.07] bg-[#12151B] p-4 hover:border-white/[0.15] transition"
+                class="flex items-center justify-between gap-4 rounded-xl border border-white/[0.07] bg-surface p-4 hover:border-white/[0.15] transition-colors"
               >
                 <RouterLink :to="`/users/${item.id}`" class="flex items-center gap-3.5 min-w-0 group">
                   <UserAvatar :src="item.avatar_url" :name="item.nickname" size="md" />
                   <div class="min-w-0">
                     <div class="flex items-center gap-2">
-                      <p class="truncate text-sm font-semibold text-[#F3F5F8] group-hover:text-sky-300 transition">
+                      <p class="truncate text-sm font-semibold text-ink group-hover:text-white transition-colors">
                         {{ item.nickname }}
                       </p>
-                      <span class="text-xs text-[#647082] truncate">@{{ item.username }}</span>
+                      <span class="text-xs text-ink-subtle truncate">@{{ item.username }}</span>
                     </div>
-                    <p class="mt-0.5 truncate text-xs text-[#9AA4B2]">
+                    <p class="mt-0.5 truncate text-xs text-ink-muted">
                       {{ item.bio || '暂未填写个人简介' }}
                     </p>
-                    <p class="mt-1 text-[11px] tabular-nums text-[#647082]">
+                    <p class="mt-1 text-[11px] tabular-nums text-ink-subtle">
                       {{ formatCount(item.follower_count) }} 位粉丝
                     </p>
                   </div>
@@ -470,7 +448,7 @@ onMounted(() => void initPage())
               <button
                 type="button"
                 :disabled="followLoadingMore"
-                class="inline-flex items-center gap-2 h-9 rounded-full border border-white/[0.1] bg-white/[0.04] px-5 text-xs text-[#D8DEE9] hover:bg-white/[0.08] transition cursor-pointer"
+                class="inline-flex items-center gap-2 h-9 rounded-md border border-white/[0.1] bg-white/[0.04] px-5 text-xs text-ink-muted hover:text-ink hover:bg-white/[0.08] transition-colors cursor-pointer"
                 @click="loadMoreFollowList"
               >
                 <Loader2 v-if="followLoadingMore" class="h-3.5 w-3.5 animate-spin" />
