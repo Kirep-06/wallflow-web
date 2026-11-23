@@ -64,13 +64,16 @@ const DEFAULT_ERROR_MESSAGES: Record<number, string> = {
   [ErrorCode.WALLPAPER_DUPLICATE]: '该壁纸已发布，请勿重复提交',
   [ErrorCode.CANNOT_FOLLOW_SELF]: '不能关注自己',
   [ErrorCode.FOLLOW_LIMIT_EXCEEDED]: '关注人数已达上限（最多 2000 人）',
-  [ErrorCode.INVALID_CURSOR]: '分页游标已失效，正在重新加载',
+  [ErrorCode.INVALID_CURSOR]: '列表已更新，正在重新加载',
   [ErrorCode.COMMENT_NOT_FOUND]: '评论不存在或已被删除',
   [ErrorCode.COMMENT_INVALID]: '评论内容不能为空且不超过 500 字符',
 }
 
 export function getFriendlyErrorMessage(err: unknown, fallback = '操作失败，请稍后重试'): string {
   if (err instanceof ApiError) {
+    if (err.httpStatus === 503 && !err.message) {
+      return '图片存储服务暂未开启，请先配置对象存储'
+    }
     return err.message || DEFAULT_ERROR_MESSAGES[err.code] || fallback
   }
   if (err instanceof Error && err.message) {

@@ -99,33 +99,41 @@ http.interceptors.response.use(
     // 401（10003）单飞刷新队列
     const url = originalConfig?.url ?? ''
     const isAuthEndpoint = AUTH_SKIP_PATHS.some((path) => url.endsWith(path))
-    if (
-      status === 401 &&
-      !isAuthEndpoint &&
-      originalConfig &&
-      !originalConfig._retried &&
-      tokenBridge.getRefreshToken()
-    ) {
-      originalConfig._retried = true
-      try {
-        if (!refreshPromise) {
-          const rt = tokenBridge.getRefreshToken()!
-          refreshPromise = requestRefreshToken(rt).finally(() => {
-            refreshPromise = null
-          })
+    if (status === 401 && !isAuthEndpoint) {
+      if (originalConfig && !originalConfig._retried && tokenBridge.getRefreshToken()) {
+        originalConfig._retried = true
+        try {
+          if (!refreshPromise) {
+            const rt = tokenBridge.getRefreshToken()!
+            refreshPromise = requestRefreshToken(rt).finally(() => {
+              refreshPromise = null
+            })
+          }
+          const nextTokens = await refreshPromise
+          tokenBridge.setTokens(nextTokens)
+          originalConfig.headers.set('Authorization', `Bearer ${nextTokens.access_token}`)
+          return http(originalConfig)
+        } catch (refreshErr) {
+          tokenBridge.onAuthExpired()
+          return Promise.reject(refreshErr)
         }
-        const nextTokens = await refreshPromise
-        tokenBridge.setTokens(nextTokens)
-        originalConfig.headers.set('Authorization', `Bearer ${nextTokens.access_token}`)
-        return http(originalConfig)
-      } catch (refreshErr) {
-        tokenBridge.onAuthExpired()
-        return Promise.reject(refreshErr)
       }
+      // 无可用 refresh_token 或重放仍 401，立即清理失效本地会话
+      tokenBridge.onAuthExpired()
     }
 
     if (envelope && typeof envelope.code === 'number') {
       return Promise.reject(new ApiError(envelope.code, envelope.msg || '请求失败', status))
+    }
+
+    if (error.code === 'ECONNABORTED') {
+      return Promise.reject(new ApiError(ErrorCode.INTERNAL_ERROR, '请求超时，请检查网络后重试', 408))
+    }
+
+    if (!error.response) {
+      return Promise.reject(
+        new ApiError(ErrorCode.INTERNAL_ERROR, '无法连接服务器，请确认后端服务已启动', 0),
+      )
     }
 
     return Promise.reject(
@@ -133,6 +141,19 @@ http.interceptors.response.use(
     )
   },
 )
+
+/** 过滤空字符串与 undefined，避免向后端透传非法空查询参数 */
+export function cleanQuery(
+  obj: Record<string, string | number | undefined>,
+): Record<string, string | number> {
+  const out: Record<string, string | number> = {}
+  for (const [k, v] of Object.entries(obj)) {
+    if (v !== undefined && v !== '') {
+      out[k] = v
+    }
+  }
+  return out
+}
 
 /** 解包标准 JSON 信封 { code: 0, msg, data } */
 export async function requestData<T>(config: AxiosRequestConfig): Promise<T> {
@@ -157,12 +178,31 @@ export async function uploadFileDirect(params: {
   formData.append('key', params.objectKey)
   formData.append('file', params.file)
 
-  await bareUploadClient.post(params.uploadUrl, formData, {
-    onUploadProgress: (event) => {
-      if (event.total && params.onProgress) {
-        const pct = Math.min(100, Math.round((event.loaded / event.total) * 100))
-        params.onProgress(pct)
+  try {
+    await bareUploadClient.post(params.uploadUrl, formData, {
+      onUploadProgress: (event) => {
+        if (event.total && params.onProgress) {
+          const pct = Math.min(100, Math.round((event.loaded / event.total) * 100))
+          params.onProgress(pct)
+        }
+      },
+    })
+  } catch (err) {
+    if (axios.isAxiosError<{ error?: string }>(err)) {
+      const status = err.response?.status ?? 0
+      if (status === 413) {
+        throw new ApiError(ErrorCode.UPLOAD_INVALID, '图片体积超过对象存储限制，请压缩后重试', 413)
       }
-    },
-  })
+      if (status === 401) {
+        throw new ApiError(ErrorCode.UPLOAD_INVALID, '上传凭证已过期，请重新点击上传', 401)
+      }
+      const remoteErr = err.response?.data?.error
+      throw new ApiError(
+        ErrorCode.UPLOAD_INVALID,
+        remoteErr ? `图片直传失败：${remoteErr}` : '图片直传失败，请检查网络连接后重试',
+        status || 500,
+      )
+    }
+    throw new ApiError(ErrorCode.UPLOAD_INVALID, '图片直传失败，请稍后重试', 500)
+  }
 }
