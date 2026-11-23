@@ -52,37 +52,38 @@ onUnmounted(() => window.removeEventListener('keydown', onKeyDown))
         @click.self="!loading && emit('cancel')"
       >
         <div
-          class="w-full max-w-sm rounded-2xl border border-white/[0.1] bg-[#141820] p-6 shadow-2xl"
+          class="w-full max-w-sm rounded-xl border border-white/[0.1] bg-surface-elevated p-6 shadow-2xl"
           role="dialog"
           aria-modal="true"
         >
           <div class="flex items-start justify-between gap-4">
             <div class="flex items-center gap-3">
               <div
-                class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
-                :class="danger ? 'bg-rose-500/15 text-rose-400' : 'bg-sky-500/15 text-sky-400'"
+                class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg"
+                :class="danger ? 'bg-rose-500/15 text-rose-400' : 'bg-white/[0.08] text-ink'"
               >
-                <AlertTriangle class="h-5 w-5" />
+                <AlertTriangle class="h-4.5 w-4.5" />
               </div>
-              <h3 class="text-base font-semibold text-[#F3F5F8]">{{ title }}</h3>
+              <h3 class="text-base font-semibold text-ink">{{ title }}</h3>
             </div>
             <button
               type="button"
+              aria-label="关闭弹窗"
               :disabled="loading"
-              class="rounded-lg p-1 text-[#9AA4B2] hover:bg-white/[0.06] hover:text-white transition cursor-pointer"
+              class="inline-flex h-7 w-7 items-center justify-center rounded-md text-ink-muted hover:bg-white/[0.06] hover:text-ink transition-colors cursor-pointer"
               @click="emit('cancel')"
             >
               <X class="h-4 w-4" />
             </button>
           </div>
-          <p v-if="description" class="mt-3 text-sm leading-relaxed text-[#9AA4B2]">
+          <p v-if="description" class="mt-3 text-sm leading-relaxed text-ink-muted">
             {{ description }}
           </p>
-          <div class="mt-6 flex items-center justify-end gap-2.5">
+          <div class="mt-6 flex items-center justify-end gap-2">
             <button
               type="button"
               :disabled="loading"
-              class="h-9 rounded-lg border border-white/[0.1] bg-white/[0.04] px-4 text-sm text-[#D8DEE9] hover:bg-white/[0.08] transition cursor-pointer disabled:opacity-50"
+              class="h-9 rounded-md border border-white/[0.1] bg-white/[0.04] px-4 text-sm text-ink-muted hover:text-ink hover:bg-white/[0.08] transition-colors cursor-pointer disabled:opacity-50"
               @click="emit('cancel')"
             >
               {{ cancelText }}
@@ -90,11 +91,11 @@ onUnmounted(() => window.removeEventListener('keydown', onKeyDown))
             <button
               type="button"
               :disabled="loading"
-              class="h-9 rounded-lg px-4 text-sm font-medium transition cursor-pointer disabled:opacity-50"
+              class="h-9 rounded-md px-4 text-sm font-medium transition-colors cursor-pointer disabled:opacity-50"
               :class="
                 danger
                   ? 'bg-rose-500 text-white hover:bg-rose-400'
-                  : 'bg-sky-400 text-[#0B0D10] hover:bg-sky-300'
+                  : 'bg-ink text-canvas hover:bg-white'
               "
               @click="emit('confirm')"
             >

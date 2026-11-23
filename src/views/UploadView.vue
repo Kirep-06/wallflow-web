@@ -613,18 +613,18 @@ onUnmounted(() => {
         <!-- 上传进度条 -->
         <div
           v-if="isSubmitting"
-          class="rounded-xl border border-sky-400/25 bg-sky-400/8 p-3.5 space-y-2"
+          class="rounded-lg border border-white/[0.12] bg-surface p-3.5 space-y-2"
         >
-          <div class="flex items-center justify-between text-xs text-sky-200">
+          <div class="flex items-center justify-between text-xs text-ink">
             <span class="inline-flex items-center gap-1.5">
-              <Loader2 class="h-3.5 w-3.5 animate-spin" />
+              <Loader2 class="h-3.5 w-3.5 animate-spin text-ink-muted" />
               {{ stageLabel }}
             </span>
             <span class="tabular-nums font-medium">{{ uploadPercent }}%</span>
           </div>
           <div class="h-1.5 w-full overflow-hidden rounded-full bg-white/[0.08]">
             <div
-              class="h-full rounded-full bg-gradient-to-r from-sky-400 to-indigo-400 transition-all duration-200"
+              class="h-full rounded-full bg-ink transition-[width] duration-200"
               :style="{ width: `${uploadStage === 'publishing' ? 100 : uploadPercent}%` }"
             />
           </div>
@@ -634,7 +634,7 @@ onUnmounted(() => {
         <button
           type="submit"
           :disabled="!canSubmit"
-          class="w-full h-11 rounded-xl bg-[#F3F5F8] text-[#0B0D10] text-sm font-semibold flex items-center justify-center gap-2 hover:bg-white transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+          class="w-full h-11 rounded-lg bg-ink text-canvas text-sm font-semibold flex items-center justify-center gap-2 hover:bg-white transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
         >
           <Loader2 v-if="isSubmitting" class="h-4 w-4 animate-spin" />
           <CloudUpload v-else class="h-4 w-4" />

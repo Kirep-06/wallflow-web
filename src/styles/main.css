@@ -1,51 +1,62 @@
 @import "tailwindcss";
 
 @theme {
-  --color-canvas: #0B0D10;
-  --color-surface: #12151B;
-  --color-surface-elevated: #171B23;
-  --color-surface-hover: #1E2430;
-  --color-ink: #F3F5F8;
-  --color-ink-muted: #9AA4B2;
-  --color-ink-subtle: #647082;
-  --color-accent: #38BDF8;
-  --font-sans: "Inter", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+  --color-canvas: #09090B;
+  --color-surface: #111114;
+  --color-surface-elevated: #18181C;
+  --color-surface-hover: #222227;
+  --color-ink: #F4F4F5;
+  --color-ink-muted: #A1A1AA;
+  --color-ink-subtle: #85858F;
+  --color-accent: #F4F4F5;
+  --font-sans: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
 }
 
 @layer base {
   html {
-    background-color: #0B0D10;
-    color: #F3F5F8;
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
     font-family: var(--font-sans);
     scroll-behavior: smooth;
+    caret-color: var(--color-ink);
   }
 
   body {
     margin: 0;
     min-height: 100vh;
-    background-color: #0B0D10;
-    color: #F3F5F8;
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
     overflow-x: hidden;
   }
 
-  /* 暗色精致滚动条 */
+  ::selection {
+    background-color: rgba(244, 244, 245, 0.22);
+    color: #FFFFFF;
+  }
+
+  :focus-visible {
+    outline: 2px solid rgba(244, 244, 245, 0.7);
+    outline-offset: 2px;
+  }
+
+  /* 暗房中性滚动条 */
   ::-webkit-scrollbar {
     width: 8px;
     height: 8px;
   }
 
   ::-webkit-scrollbar-track {
-    background: #0B0D10;
+    background: var(--color-canvas);
   }
 
   ::-webkit-scrollbar-thumb {
-    background: rgba(148, 163, 184, 0.22);
+    background: rgba(161, 161, 170, 0.24);
     border-radius: 9999px;
-    border: 2px solid #0B0D10;
+    border: 2px solid var(--color-canvas);
   }
 
   ::-webkit-scrollbar-thumb:hover {
-    background: rgba(148, 163, 184, 0.38);
+    background: rgba(161, 161, 170, 0.42);
   }
 }
 
@@ -72,12 +83,23 @@
 .skeleton-shimmer {
   background: linear-gradient(
     90deg,
-    #141820 25%,
-    #1B212C 50%,
-    #141820 75%
+    #131316 25%,
+    #1C1C21 50%,
+    #131316 75%
   );
   background-size: 200% 100%;
   animation: shimmer 1.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .skeleton-shimmer {
+    animation: none;
+    background: #16161A;
+  }
 }
 
 /* 画廊容器最大宽度与响应式侧边距 */

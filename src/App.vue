@@ -21,33 +21,33 @@ watch(
 </script>
 
 <template>
-  <div class="min-h-screen flex flex-col bg-[#0B0D10] text-[#F3F5F8]">
+  <div class="min-h-screen flex flex-col bg-canvas text-ink">
     <AppHeader />
 
     <main class="flex-1">
       <RouterView />
     </main>
 
-    <footer class="mt-12 border-t border-white/[0.06] bg-[#090B0E]">
+    <footer class="mt-14 border-t border-white/[0.06] bg-canvas">
       <div
-        class="gallery-container py-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[#647082]"
+        class="gallery-container py-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-ink-subtle"
       >
         <div class="flex items-center gap-2">
-          <span class="font-semibold text-[#9AA4B2]">WallFlow</span>
+          <span class="font-medium text-ink-muted tracking-tight">WallFlow</span>
           <span>·</span>
-          <span>4K 高清壁纸画廊与轻社区</span>
+          <span>4K 高清壁纸画廊</span>
         </div>
-        <div class="flex items-center gap-4">
+        <div class="flex items-center gap-5">
           <span
             v-if="USE_MOCK"
-            class="inline-flex items-center gap-1.5 rounded-full border border-white/[0.07] bg-white/[0.03] px-2.5 py-0.5 text-[11px] text-[#9AA4B2]"
+            class="inline-flex items-center gap-1.5 text-[11px] text-ink-subtle"
           >
-            <span class="h-1.5 w-1.5 rounded-full bg-sky-400" />
-            本地演示数据模式（OpenAPI 0.7.0-m7）
+            <span class="h-1.5 w-1.5 rounded-full bg-emerald-400/80" />
+            本地预览模式
           </span>
-          <RouterLink to="/" class="hover:text-[#D8DEE9] transition">发现</RouterLink>
-          <RouterLink to="/hot" class="hover:text-[#D8DEE9] transition">热门榜</RouterLink>
-          <RouterLink to="/upload" class="hover:text-[#D8DEE9] transition">投稿</RouterLink>
+          <RouterLink to="/" class="hover:text-ink transition-colors">发现</RouterLink>
+          <RouterLink to="/hot" class="hover:text-ink transition-colors">热门榜</RouterLink>
+          <RouterLink to="/upload" class="hover:text-ink transition-colors">投稿</RouterLink>
         </div>
       </div>
     </footer>

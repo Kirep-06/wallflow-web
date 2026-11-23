@@ -73,51 +73,40 @@ onUnmounted(() => document.removeEventListener('click', handleDocClick))
 
 <template>
   <header
-    class="sticky top-0 z-40 border-b border-white/[0.06] bg-[#0B0D10]/85 backdrop-blur-xl"
+    class="sticky top-0 z-40 border-b border-white/[0.06] bg-canvas/90 backdrop-blur-md"
   >
-    <div class="gallery-container flex h-16 items-center justify-between gap-3">
-      <!-- 左侧：品牌 Logo + 主频道 Tab -->
-      <div class="flex items-center gap-6">
+    <div class="gallery-container flex h-14 items-center justify-between gap-3">
+      <!-- 左侧：品牌 Logo + 主频道导航 -->
+      <div class="flex items-center gap-7">
         <RouterLink
           to="/"
-          class="group flex items-center gap-2.5 text-[#F3F5F8] shrink-0"
+          class="group flex items-center gap-2.5 text-ink shrink-0"
           @click="mobileMenuOpen = false"
         >
           <span
-            class="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-sky-400/20 to-indigo-500/25 border border-sky-400/30 transition group-hover:border-sky-400/60"
+            class="flex h-7 w-7 items-center justify-center rounded-md bg-ink text-canvas transition-opacity group-hover:opacity-90"
           >
-            <svg viewBox="0 0 24 24" class="h-4.5 w-4.5" fill="none">
+            <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none">
               <path
                 d="M3.5 17.5L9.2 8.5L13.8 14.5L17 10.5L20.5 17.5H3.5Z"
-                fill="url(#wfLogo)"
+                fill="currentColor"
               />
-              <circle cx="17.2" cy="6.6" r="2" fill="#FBBF24" />
-              <defs>
-                <linearGradient id="wfLogo" x1="3.5" y1="8.5" x2="20.5" y2="17.5" gradientUnits="userSpaceOnUse">
-                  <stop stop-color="#38BDF8" />
-                  <stop offset="1" stop-color="#818CF8" />
-                </linearGradient>
-              </defs>
+              <circle cx="17.2" cy="6.6" r="1.8" fill="currentColor" opacity="0.65" />
             </svg>
           </span>
-          <div class="flex flex-col">
-            <span class="text-[15px] font-semibold tracking-tight leading-none">WallFlow</span>
-            <span class="hidden sm:block text-[10px] tracking-wider uppercase text-[#647082] mt-0.5">
-              4K Gallery
-            </span>
-          </div>
+          <span class="text-[15px] font-semibold tracking-tight leading-none">WallFlow</span>
         </RouterLink>
 
-        <nav class="hidden md:flex items-center gap-1 rounded-full bg-white/[0.03] p-1 border border-white/[0.06]">
+        <nav class="hidden md:flex items-center gap-1">
           <RouterLink
             v-for="item in navItems"
             :key="item.name"
             :to="item.to"
-            class="flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-medium transition-all"
+            class="relative flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors"
             :class="
               isNavActive(item.to)
-                ? 'bg-white/[0.11] text-white shadow-sm'
-                : 'text-[#9AA4B2] hover:text-white hover:bg-white/[0.04]'
+                ? 'bg-white/[0.09] text-ink'
+                : 'text-ink-muted hover:text-ink hover:bg-white/[0.04]'
             "
           >
             <component :is="item.icon" class="h-3.5 w-3.5" />
@@ -133,26 +122,27 @@ onUnmounted(() => document.removeEventListener('click', handleDocClick))
           v-if="USE_MOCK"
           type="button"
           title="切换游客态与已登录演示态以预览全站交互"
-          class="hidden md:inline-flex items-center gap-2 h-8 rounded-full border px-3 text-xs font-medium transition cursor-pointer"
+          class="hidden md:inline-flex items-center gap-2 h-8 rounded-md border px-2.5 text-xs font-medium transition-colors cursor-pointer"
           :class="
             authStore.isAuthenticated
               ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/15'
-              : 'border-white/[0.1] bg-white/[0.04] text-[#9AA4B2] hover:text-white hover:border-white/20'
+              : 'border-white/[0.09] bg-white/[0.03] text-ink-muted hover:text-ink hover:border-white/20'
           "
           @click="handleToggleDemo"
         >
           <span
             class="h-1.5 w-1.5 rounded-full"
-            :class="authStore.isAuthenticated ? 'bg-emerald-400' : 'bg-[#647082]'"
+            :class="authStore.isAuthenticated ? 'bg-emerald-400' : 'bg-ink-subtle'"
           />
-          <span>{{ authStore.isAuthenticated ? '演示：已登录' : '演示：游客态' }}</span>
+          <span>{{ authStore.isAuthenticated ? '预览：已登录' : '预览：游客' }}</span>
         </button>
 
         <RouterLink
           to="/upload"
-          class="inline-flex items-center gap-1.5 h-9 rounded-full border border-white/[0.1] bg-white/[0.05] px-3.5 text-sm font-medium text-[#F3F5F8] hover:bg-white/[0.1] hover:border-white/20 transition"
+          aria-label="投稿壁纸"
+          class="inline-flex items-center gap-1.5 h-8 rounded-md border border-white/[0.12] bg-white/[0.04] px-3 text-sm font-medium text-ink hover:bg-white/[0.09] hover:border-white/20 transition-colors"
         >
-          <Upload class="h-3.5 w-3.5 text-sky-400" />
+          <Upload class="h-3.5 w-3.5 text-ink-muted" />
           <span class="hidden sm:inline">投稿</span>
         </RouterLink>
 
@@ -160,11 +150,13 @@ onUnmounted(() => document.removeEventListener('click', handleDocClick))
         <div v-if="authStore.isAuthenticated && authStore.user" ref="userMenuRef" class="relative">
           <button
             type="button"
-            class="flex items-center gap-2 rounded-full p-0.5 pr-2.5 border border-white/[0.08] bg-white/[0.03] hover:bg-white/[0.07] transition cursor-pointer"
+            :aria-expanded="userMenuOpen"
+            aria-haspopup="menu"
+            class="flex items-center gap-2 rounded-full p-0.5 pr-2.5 border border-white/[0.08] bg-white/[0.03] hover:bg-white/[0.07] transition-colors cursor-pointer"
             @click="userMenuOpen = !userMenuOpen"
           >
             <UserAvatar :src="authStore.user.avatar_url" :name="authStore.user.nickname" size="sm" />
-            <span class="hidden sm:inline max-w-[92px] truncate text-sm font-medium text-[#E5E9F0]">
+            <span class="hidden sm:inline max-w-[92px] truncate text-sm font-medium text-ink">
               {{ authStore.user.nickname }}
             </span>
           </button>
@@ -179,44 +171,44 @@ onUnmounted(() => document.removeEventListener('click', handleDocClick))
           >
             <div
               v-if="userMenuOpen"
-              class="absolute right-0 mt-2 w-56 rounded-2xl border border-white/[0.1] bg-[#141820]/98 p-1.5 shadow-2xl backdrop-blur-xl"
+              class="absolute right-0 mt-2 w-56 rounded-xl border border-white/[0.1] bg-surface-elevated p-1.5 shadow-2xl"
             >
               <div class="px-3 py-2.5 border-b border-white/[0.06]">
-                <p class="truncate text-sm font-semibold text-[#F3F5F8]">
+                <p class="truncate text-sm font-semibold text-ink">
                   {{ authStore.user.nickname }}
                 </p>
-                <p class="truncate text-xs text-[#647082]">@{{ authStore.user.username }}</p>
+                <p class="truncate text-xs text-ink-subtle">@{{ authStore.user.username }}</p>
               </div>
               <div class="py-1">
                 <RouterLink
                   :to="`/users/${authStore.user.id}`"
-                  class="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm text-[#D8DEE9] hover:bg-white/[0.06] hover:text-white transition"
+                  class="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-ink-muted hover:bg-white/[0.06] hover:text-ink transition-colors"
                   @click="userMenuOpen = false"
                 >
-                  <User class="h-4 w-4 text-[#9AA4B2]" />
+                  <User class="h-4 w-4 text-ink-subtle" />
                   <span>创作者主页</span>
                 </RouterLink>
                 <RouterLink
                   to="/me/library"
-                  class="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm text-[#D8DEE9] hover:bg-white/[0.06] hover:text-white transition"
+                  class="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-ink-muted hover:bg-white/[0.06] hover:text-ink transition-colors"
                   @click="userMenuOpen = false"
                 >
-                  <Bookmark class="h-4 w-4 text-[#9AA4B2]" />
+                  <Bookmark class="h-4 w-4 text-ink-subtle" />
                   <span>收藏与赞过</span>
                 </RouterLink>
                 <RouterLink
                   to="/settings"
-                  class="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm text-[#D8DEE9] hover:bg-white/[0.06] hover:text-white transition"
+                  class="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-ink-muted hover:bg-white/[0.06] hover:text-ink transition-colors"
                   @click="userMenuOpen = false"
                 >
-                  <Settings class="h-4 w-4 text-[#9AA4B2]" />
+                  <Settings class="h-4 w-4 text-ink-subtle" />
                   <span>个人设置</span>
                 </RouterLink>
               </div>
               <div class="border-t border-white/[0.06] pt-1">
                 <button
                   type="button"
-                  class="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-sm text-rose-300 hover:bg-rose-500/10 transition cursor-pointer"
+                  class="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-rose-300 hover:bg-rose-500/10 transition-colors cursor-pointer"
                   @click="handleLogout"
                 >
                   <LogOut class="h-4 w-4" />
@@ -231,13 +223,13 @@ onUnmounted(() => document.removeEventListener('click', handleDocClick))
         <div v-else class="hidden sm:flex items-center gap-2">
           <RouterLink
             to="/login"
-            class="h-9 inline-flex items-center rounded-full px-3.5 text-sm font-medium text-[#9AA4B2] hover:text-white transition"
+            class="h-8 inline-flex items-center rounded-md px-3 text-sm font-medium text-ink-muted hover:text-ink transition-colors"
           >
             登录
           </RouterLink>
           <RouterLink
             to="/register"
-            class="h-9 inline-flex items-center rounded-full bg-[#F3F5F8] px-4 text-sm font-medium text-[#0B0D10] hover:bg-white transition"
+            class="h-8 inline-flex items-center rounded-md bg-ink px-3.5 text-sm font-medium text-canvas hover:bg-white transition-colors"
           >
             注册
           </RouterLink>
@@ -246,8 +238,9 @@ onUnmounted(() => document.removeEventListener('click', handleDocClick))
         <!-- 移动端展开按钮 -->
         <button
           type="button"
-          class="md:hidden inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/[0.08] bg-white/[0.04] text-[#D8DEE9] cursor-pointer"
+          class="md:hidden inline-flex h-9 w-9 items-center justify-center rounded-md border border-white/[0.08] bg-white/[0.04] text-ink cursor-pointer"
           aria-label="展开菜单"
+          :aria-expanded="mobileMenuOpen"
           @click="mobileMenuOpen = !mobileMenuOpen"
         >
           <X v-if="mobileMenuOpen" class="h-4 w-4" />
@@ -259,18 +252,18 @@ onUnmounted(() => document.removeEventListener('click', handleDocClick))
     <!-- 移动端折叠抽屉 -->
     <div
       v-if="mobileMenuOpen"
-      class="md:hidden border-t border-white/[0.06] bg-[#0F1218] px-4 py-3 space-y-2"
+      class="md:hidden border-t border-white/[0.06] bg-surface px-4 py-3 space-y-2.5"
     >
       <div class="grid grid-cols-3 gap-1.5">
         <RouterLink
           v-for="item in navItems"
           :key="item.name"
           :to="item.to"
-          class="flex items-center justify-center gap-1.5 rounded-xl py-2 text-sm font-medium transition"
+          class="flex items-center justify-center gap-1.5 rounded-lg py-2.5 text-sm font-medium transition-colors"
           :class="
             isNavActive(item.to)
-              ? 'bg-white/[0.1] text-white'
-              : 'bg-white/[0.02] text-[#9AA4B2]'
+              ? 'bg-white/[0.1] text-ink'
+              : 'bg-white/[0.02] text-ink-muted'
           "
           @click="mobileMenuOpen = false"
         >
@@ -283,27 +276,27 @@ onUnmounted(() => document.removeEventListener('click', handleDocClick))
         <button
           v-if="USE_MOCK"
           type="button"
-          class="inline-flex items-center gap-2 rounded-full border border-white/[0.1] bg-white/[0.04] px-3 py-1.5 text-xs text-[#D8DEE9]"
+          class="inline-flex items-center gap-2 rounded-md border border-white/[0.1] bg-white/[0.04] px-3 py-1.5 text-xs text-ink-muted"
           @click="handleToggleDemo"
         >
           <span
             class="h-1.5 w-1.5 rounded-full"
-            :class="authStore.isAuthenticated ? 'bg-emerald-400' : 'bg-[#647082]'"
+            :class="authStore.isAuthenticated ? 'bg-emerald-400' : 'bg-ink-subtle'"
           />
-          <span>{{ authStore.isAuthenticated ? '演示：已登录（点此切游客）' : '演示：游客态（点此登录）' }}</span>
+          <span>{{ authStore.isAuthenticated ? '预览：已登录（点此切游客）' : '预览：游客（点此登录）' }}</span>
         </button>
 
         <div v-if="!authStore.isAuthenticated" class="flex items-center gap-2 ml-auto">
           <RouterLink
             to="/login"
-            class="rounded-full border border-white/[0.1] px-3.5 py-1.5 text-xs text-[#E5E9F0]"
+            class="rounded-md border border-white/[0.1] px-3.5 py-1.5 text-xs text-ink"
             @click="mobileMenuOpen = false"
           >
             登录
           </RouterLink>
           <RouterLink
             to="/register"
-            class="rounded-full bg-[#F3F5F8] px-3.5 py-1.5 text-xs font-medium text-[#0B0D10]"
+            class="rounded-md bg-ink px-3.5 py-1.5 text-xs font-medium text-canvas"
             @click="mobileMenuOpen = false"
           >
             注册
