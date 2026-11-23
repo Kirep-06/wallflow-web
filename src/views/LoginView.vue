@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { Eye, EyeOff, Loader2, LogIn, Sparkles } from 'lucide-vue-next'
+import { Eye, EyeOff, Loader2, LogIn } from 'lucide-vue-next'
 import { getFriendlyErrorMessage } from '@/api/errors'
 import { generateArtworkDataUri } from '@/mocks/artwork'
 import { USE_MOCK } from '@/services/config'
@@ -71,26 +71,20 @@ async function handleSubmit(): Promise<void> {
 <template>
   <section class="gallery-container py-10 sm:py-16">
     <div
-      class="mx-auto grid max-w-4xl grid-cols-1 md:grid-cols-12 overflow-hidden rounded-3xl border border-white/[0.08] bg-[#12151B] shadow-2xl"
+      class="mx-auto grid max-w-4xl grid-cols-1 md:grid-cols-12 overflow-hidden rounded-2xl border border-white/[0.08] bg-surface shadow-2xl"
     >
-      <!-- 左侧氛围视觉展板 -->
-      <div class="relative hidden md:flex md:col-span-5 flex-col justify-between p-8 overflow-hidden">
+      <!-- 左侧摄影画框 -->
+      <div class="relative hidden md:flex md:col-span-5 flex-col justify-end p-8 overflow-hidden bg-canvas">
         <img
           :src="heroBackdrop"
           alt=""
-          class="absolute inset-0 h-full w-full object-cover opacity-80"
+          class="absolute inset-0 h-full w-full object-cover opacity-85"
         />
-        <div class="absolute inset-0 bg-gradient-to-t from-[#0B0D10] via-[#0B0D10]/40 to-transparent" />
-        <div class="relative z-10 inline-flex items-center gap-1.5 self-start rounded-full border border-white/15 bg-black/45 px-3 py-1 text-xs text-white/90 backdrop-blur-md">
-          <Sparkles class="h-3.5 w-3.5 text-sky-400" />
-          <span>WallFlow 4K 画廊</span>
-        </div>
-        <div class="relative z-10 space-y-2">
-          <h2 class="text-xl font-semibold leading-snug text-white">
-            收藏每一帧打动你的桌面光影
-          </h2>
-          <p class="text-xs leading-relaxed text-white/75">
-            关注喜爱的壁纸创作者，建立专属 4K 收藏夹，并分享你的无损高清作品。
+        <div class="absolute inset-0 bg-gradient-to-t from-canvas via-canvas/35 to-transparent" />
+        <div class="relative z-10 space-y-1.5">
+          <p class="text-sm font-medium tracking-tight text-ink">WallFlow</p>
+          <p class="text-xs leading-relaxed text-ink-muted">
+            收藏 4K 原图，关注创作者，管理你的个人壁纸库。
           </p>
         </div>
       </div>
@@ -98,12 +92,12 @@ async function handleSubmit(): Promise<void> {
       <!-- 右侧表单 -->
       <div class="md:col-span-7 p-6 sm:p-10">
         <div class="mb-7">
-          <h1 class="text-2xl font-semibold tracking-tight text-[#F3F5F8]">登录账号</h1>
-          <p class="mt-1.5 text-sm text-[#9AA4B2]">
+          <h1 class="text-2xl font-semibold tracking-tight text-ink">登录</h1>
+          <p class="mt-1.5 text-sm text-ink-muted">
             还没有账号？
             <RouterLink
               :to="{ path: '/register', query: route.query }"
-              class="text-sky-400 hover:text-sky-300 font-medium transition"
+              class="text-ink underline underline-offset-4 hover:text-white transition-colors"
             >
               立即注册
             </RouterLink>
@@ -112,7 +106,7 @@ async function handleSubmit(): Promise<void> {
 
         <form class="space-y-4" @submit.prevent="handleSubmit">
           <div>
-            <label for="login-username" class="block text-sm font-medium text-[#D8DEE9] mb-1.5">
+            <label for="login-username" class="block text-sm font-medium text-ink-muted mb-1.5">
               用户名
             </label>
             <input
@@ -121,13 +115,13 @@ async function handleSubmit(): Promise<void> {
               type="text"
               autocomplete="username"
               placeholder="输入用户名，如 kirep_06"
-              class="w-full h-11 rounded-xl border border-white/[0.09] bg-[#0B0D10] px-3.5 text-sm text-[#F3F5F8] placeholder-[#647082] focus:border-sky-400/60 focus:outline-none transition"
+              class="w-full h-11 rounded-lg border border-white/[0.1] bg-canvas px-3.5 text-sm text-ink placeholder-ink-subtle focus:border-white/35 transition-colors"
               @input="errorMsg = ''"
             />
           </div>
 
           <div>
-            <label for="login-password" class="block text-sm font-medium text-[#D8DEE9] mb-1.5">
+            <label for="login-password" class="block text-sm font-medium text-ink-muted mb-1.5">
               密码
             </label>
             <div class="relative">
@@ -137,12 +131,13 @@ async function handleSubmit(): Promise<void> {
                 :type="showPassword ? 'text' : 'password'"
                 autocomplete="current-password"
                 placeholder="输入登录密码"
-                class="w-full h-11 rounded-xl border border-white/[0.09] bg-[#0B0D10] pl-3.5 pr-10 text-sm text-[#F3F5F8] placeholder-[#647082] focus:border-sky-400/60 focus:outline-none transition"
+                class="w-full h-11 rounded-lg border border-white/[0.1] bg-canvas pl-3.5 pr-11 text-sm text-ink placeholder-ink-subtle focus:border-white/35 transition-colors"
                 @input="errorMsg = ''"
               />
               <button
                 type="button"
-                class="absolute right-3 top-1/2 -translate-y-1/2 text-[#647082] hover:text-[#D8DEE9] cursor-pointer"
+                :aria-label="showPassword ? '隐藏密码' : '显示密码'"
+                class="absolute right-1.5 top-1/2 -translate-y-1/2 inline-flex h-8 w-8 items-center justify-center rounded-md text-ink-subtle hover:text-ink transition-colors cursor-pointer"
                 @click="showPassword = !showPassword"
               >
                 <EyeOff v-if="showPassword" class="h-4 w-4" />
@@ -153,7 +148,7 @@ async function handleSubmit(): Promise<void> {
 
           <div
             v-if="errorMsg"
-            class="rounded-xl border border-rose-500/35 bg-rose-500/10 px-3.5 py-2.5 text-xs text-rose-200"
+            class="rounded-lg border border-rose-500/35 bg-rose-500/10 px-3.5 py-2.5 text-xs text-rose-200"
           >
             {{ errorMsg }}
           </div>
@@ -161,7 +156,7 @@ async function handleSubmit(): Promise<void> {
           <button
             type="submit"
             :disabled="submitting"
-            class="w-full h-11 rounded-xl bg-[#F3F5F8] text-[#0B0D10] text-sm font-semibold flex items-center justify-center gap-2 hover:bg-white transition cursor-pointer disabled:opacity-50 mt-2"
+            class="w-full h-11 rounded-lg bg-ink text-canvas text-sm font-semibold flex items-center justify-center gap-2 hover:bg-white transition-colors cursor-pointer disabled:opacity-50 mt-2"
           >
             <Loader2 v-if="submitting" class="h-4 w-4 animate-spin" />
             <LogIn v-else class="h-4 w-4" />
@@ -172,15 +167,15 @@ async function handleSubmit(): Promise<void> {
         <!-- 演示模式便捷填充 -->
         <div
           v-if="USE_MOCK"
-          class="mt-6 rounded-xl border border-white/[0.07] bg-[#0B0D10]/70 p-3.5 flex flex-wrap items-center justify-between gap-2 text-xs"
+          class="mt-6 rounded-lg border border-white/[0.07] bg-canvas px-3.5 py-3 flex flex-wrap items-center justify-between gap-2 text-xs"
         >
-          <div class="text-[#9AA4B2]">
-            演示账号：<code class="text-[#E5E9F0]">kirep_06</code> /
-            <code class="text-[#E5E9F0]">DemoPass123</code>
+          <div class="text-ink-muted">
+            演示账号：<code class="text-ink">kirep_06</code> /
+            <code class="text-ink">DemoPass123</code>
           </div>
           <button
             type="button"
-            class="rounded-lg bg-white/[0.07] px-2.5 py-1 text-sky-300 hover:bg-white/[0.12] transition cursor-pointer"
+            class="rounded-md border border-white/[0.1] bg-white/[0.05] px-2.5 py-1 text-ink hover:bg-white/[0.1] transition-colors cursor-pointer"
             @click="fillDemoCredentials"
           >
             一键填入

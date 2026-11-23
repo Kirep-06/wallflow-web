@@ -39,7 +39,7 @@ async function fetchFirstPage(options?: { manual?: boolean; forceBump?: boolean 
     if (res.notModified) {
       feedStore.hotLastFetchedAt = Date.now()
       if (options?.manual) {
-        toast.info('当前已是最新一期热门榜（304 命中）')
+        toast.info('当前已是最新热门榜')
       }
       return
     }
@@ -72,7 +72,7 @@ async function handleLoadMore(): Promise<void> {
     }
   } catch (err) {
     if (err instanceof ApiError && err.code === ErrorCode.INVALID_CURSOR) {
-      toast.warning('热门榜快照已切换，正在加载新一期榜单')
+      toast.warning('热门榜已更新，正在为你加载最新榜单')
       feedStore.resetHotCache()
       void fetchFirstPage()
       return
@@ -116,48 +116,39 @@ onMounted(() => {
 <template>
   <section class="gallery-container py-6 sm:py-8">
     <!-- 顶部榜单栏 -->
-    <div class="mb-6 sm:mb-7 flex flex-wrap items-center justify-between gap-4">
+    <div class="mb-6 flex flex-wrap items-center justify-between gap-4 border-b border-white/[0.06] pb-5">
       <div>
         <div class="flex items-center gap-2.5">
-          <span
-            class="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-amber-500/15 border border-amber-400/25 text-amber-400"
-          >
-            <Flame class="h-4.5 w-4.5" />
-          </span>
-          <h1 class="text-xl sm:text-2xl font-semibold tracking-tight text-[#F3F5F8]">
+          <Flame class="h-5 w-5 text-amber-400" />
+          <h1 class="text-xl sm:text-2xl font-semibold tracking-tight text-ink">
             热门榜 Top 100
           </h1>
-          <span
-            class="hidden sm:inline-flex items-center rounded-full border border-white/[0.08] bg-white/[0.04] px-2.5 py-0.5 text-[11px] text-[#9AA4B2]"
-          >
-            每 5 分钟原子刷新
-          </span>
         </div>
-        <p class="mt-1.5 text-xs sm:text-sm text-[#9AA4B2]">
-          综合近期点赞、收藏、下载与评论热度并按时间重力衰减排序，支持 ETag 轻量协商更新
+        <p class="mt-1 text-xs sm:text-sm text-ink-muted">
+          综合近期喜爱、收藏与下载热度实时更新
         </p>
       </div>
 
       <button
         type="button"
         :disabled="refreshing"
-        class="inline-flex items-center gap-2 h-9 rounded-full border border-white/[0.1] bg-white/[0.05] px-4 text-sm font-medium text-[#E5E9F0] hover:bg-white/[0.1] hover:border-white/20 transition cursor-pointer disabled:opacity-60"
+        class="inline-flex items-center gap-2 h-8 rounded-md border border-white/[0.1] bg-white/[0.04] px-3.5 text-xs font-medium text-ink hover:bg-white/[0.09] hover:border-white/20 transition-colors cursor-pointer disabled:opacity-60"
         @click="handleManualRefresh"
       >
-        <RefreshCw class="h-3.5 w-3.5 text-amber-400" :class="refreshing ? 'animate-spin' : ''" />
-        <span>{{ refreshing ? '检查更新中...' : '刷新榜单' }}</span>
+        <RefreshCw class="h-3.5 w-3.5 text-ink-muted" :class="refreshing ? 'animate-spin' : ''" />
+        <span>{{ refreshing ? '刷新中...' : '刷新榜单' }}</span>
       </button>
     </div>
 
     <!-- 跨期更新回顶提示 -->
     <div
       v-if="updatedBanner"
-      class="mb-5 flex items-center justify-between rounded-xl border border-sky-400/30 bg-sky-400/10 px-4 py-2.5 text-sm text-sky-200"
+      class="mb-5 flex items-center justify-between rounded-lg border border-white/[0.12] bg-surface px-4 py-2.5 text-sm text-ink"
     >
-      <span>新一期热门榜 Top 100 已更新</span>
+      <span>新一期热门榜已更新</span>
       <button
         type="button"
-        class="rounded-lg bg-sky-400 px-3 py-1 text-xs font-medium text-[#0B0D10] hover:bg-sky-300 transition cursor-pointer"
+        class="rounded-md bg-ink px-3 py-1 text-xs font-medium text-canvas hover:bg-white transition-colors cursor-pointer"
         @click="scrollToTop"
       >
         回到顶部查看

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { Eye, EyeOff, Loader2, Sparkles, UserPlus } from 'lucide-vue-next'
+import { Eye, EyeOff, Loader2, UserPlus } from 'lucide-vue-next'
 import { ApiError, ErrorCode, getFriendlyErrorMessage } from '@/api/errors'
 import { generateArtworkDataUri } from '@/mocks/artwork'
 import { useAuthStore } from '@/stores/auth'
@@ -97,26 +97,20 @@ async function handleSubmit(): Promise<void> {
 <template>
   <section class="gallery-container py-10 sm:py-14">
     <div
-      class="mx-auto grid max-w-4xl grid-cols-1 md:grid-cols-12 overflow-hidden rounded-3xl border border-white/[0.08] bg-[#12151B] shadow-2xl"
+      class="mx-auto grid max-w-4xl grid-cols-1 md:grid-cols-12 overflow-hidden rounded-2xl border border-white/[0.08] bg-surface shadow-2xl"
     >
-      <!-- 左侧展板 -->
-      <div class="relative hidden md:flex md:col-span-5 flex-col justify-between p-8 overflow-hidden">
+      <!-- 左侧摄影画框 -->
+      <div class="relative hidden md:flex md:col-span-5 flex-col justify-end p-8 overflow-hidden bg-canvas">
         <img
           :src="heroBackdrop"
           alt=""
-          class="absolute inset-0 h-full w-full object-cover opacity-80"
+          class="absolute inset-0 h-full w-full object-cover opacity-85"
         />
-        <div class="absolute inset-0 bg-gradient-to-t from-[#0B0D10] via-[#0B0D10]/40 to-transparent" />
-        <div class="relative z-10 inline-flex items-center gap-1.5 self-start rounded-full border border-white/15 bg-black/45 px-3 py-1 text-xs text-white/90 backdrop-blur-md">
-          <Sparkles class="h-3.5 w-3.5 text-sky-400" />
-          <span>加入创作者社区</span>
-        </div>
-        <div class="relative z-10 space-y-2">
-          <h2 class="text-xl font-semibold leading-snug text-white">
-            以 4K 无损原图，定义你的视觉空间
-          </h2>
-          <p class="text-xs leading-relaxed text-white/75">
-            注册后即可上传高清壁纸、关注画师、收藏作品并参与社区评论互动。
+        <div class="absolute inset-0 bg-gradient-to-t from-canvas via-canvas/35 to-transparent" />
+        <div class="relative z-10 space-y-1.5">
+          <p class="text-sm font-medium tracking-tight text-ink">WallFlow</p>
+          <p class="text-xs leading-relaxed text-ink-muted">
+            上传高清作品、关注画师、建立你的 4K 收藏库。
           </p>
         </div>
       </div>
@@ -124,12 +118,12 @@ async function handleSubmit(): Promise<void> {
       <!-- 右侧表单 -->
       <div class="md:col-span-7 p-6 sm:p-10">
         <div class="mb-6">
-          <h1 class="text-2xl font-semibold tracking-tight text-[#F3F5F8]">创建新账号</h1>
-          <p class="mt-1.5 text-sm text-[#9AA4B2]">
+          <h1 class="text-2xl font-semibold tracking-tight text-ink">注册账号</h1>
+          <p class="mt-1.5 text-sm text-ink-muted">
             已有账号？
             <RouterLink
               :to="{ path: '/login', query: route.query }"
-              class="text-sky-400 hover:text-sky-300 font-medium transition"
+              class="text-ink underline underline-offset-4 hover:text-white transition-colors"
             >
               直接登录
             </RouterLink>
@@ -138,7 +132,7 @@ async function handleSubmit(): Promise<void> {
 
         <form class="space-y-4" @submit.prevent="handleSubmit">
           <div>
-            <label for="reg-username" class="block text-sm font-medium text-[#D8DEE9] mb-1.5">
+            <label for="reg-username" class="block text-sm font-medium text-ink-muted mb-1.5">
               用户名 <span class="text-rose-400">*</span>
             </label>
             <input
@@ -147,11 +141,11 @@ async function handleSubmit(): Promise<void> {
               type="text"
               autocomplete="username"
               placeholder="3~32 位字母、数字或下划线"
-              class="w-full h-10 rounded-xl border bg-[#0B0D10] px-3.5 text-sm text-[#F3F5F8] placeholder-[#647082] focus:outline-none transition"
+              class="w-full h-10 rounded-lg border bg-canvas px-3.5 text-sm text-ink placeholder-ink-subtle transition-colors"
               :class="
                 usernameError
                   ? 'border-rose-500/60 focus:border-rose-400'
-                  : 'border-white/[0.09] focus:border-sky-400/60'
+                  : 'border-white/[0.1] focus:border-white/35'
               "
               @input="usernameError = ''"
             />
@@ -159,8 +153,8 @@ async function handleSubmit(): Promise<void> {
           </div>
 
           <div>
-            <label for="reg-nickname" class="block text-sm font-medium text-[#D8DEE9] mb-1.5">
-              展示昵称 <span class="text-xs text-[#647082] font-normal">（选填，默认同用户名）</span>
+            <label for="reg-nickname" class="block text-sm font-medium text-ink-muted mb-1.5">
+              展示昵称 <span class="text-xs text-ink-subtle font-normal">（选填，默认同用户名）</span>
             </label>
             <input
               id="reg-nickname"
@@ -168,12 +162,12 @@ async function handleSubmit(): Promise<void> {
               type="text"
               maxlength="32"
               placeholder="例如：星海追光者"
-              class="w-full h-10 rounded-xl border border-white/[0.09] bg-[#0B0D10] px-3.5 text-sm text-[#F3F5F8] placeholder-[#647082] focus:border-sky-400/60 focus:outline-none transition"
+              class="w-full h-10 rounded-lg border border-white/[0.1] bg-canvas px-3.5 text-sm text-ink placeholder-ink-subtle focus:border-white/35 transition-colors"
             />
           </div>
 
           <div>
-            <label for="reg-password" class="block text-sm font-medium text-[#D8DEE9] mb-1.5">
+            <label for="reg-password" class="block text-sm font-medium text-ink-muted mb-1.5">
               设置密码 <span class="text-rose-400">*</span>
             </label>
             <div class="relative">
@@ -183,17 +177,18 @@ async function handleSubmit(): Promise<void> {
                 :type="showPassword ? 'text' : 'password'"
                 autocomplete="new-password"
                 placeholder="至少 8 位字符（8~64 位）"
-                class="w-full h-10 rounded-xl border bg-[#0B0D10] pl-3.5 pr-10 text-sm text-[#F3F5F8] placeholder-[#647082] focus:outline-none transition"
+                class="w-full h-10 rounded-lg border bg-canvas pl-3.5 pr-11 text-sm text-ink placeholder-ink-subtle transition-colors"
                 :class="
                   passwordError
                     ? 'border-rose-500/60 focus:border-rose-400'
-                    : 'border-white/[0.09] focus:border-sky-400/60'
+                    : 'border-white/[0.1] focus:border-white/35'
                 "
                 @input="passwordError = ''"
               />
               <button
                 type="button"
-                class="absolute right-3 top-1/2 -translate-y-1/2 text-[#647082] hover:text-[#D8DEE9] cursor-pointer"
+                :aria-label="showPassword ? '隐藏密码' : '显示密码'"
+                class="absolute right-1.5 top-1/2 -translate-y-1/2 inline-flex h-8 w-8 items-center justify-center rounded-md text-ink-subtle hover:text-ink transition-colors cursor-pointer"
                 @click="showPassword = !showPassword"
               >
                 <EyeOff v-if="showPassword" class="h-4 w-4" />
@@ -204,7 +199,7 @@ async function handleSubmit(): Promise<void> {
           </div>
 
           <div>
-            <label for="reg-confirm" class="block text-sm font-medium text-[#D8DEE9] mb-1.5">
+            <label for="reg-confirm" class="block text-sm font-medium text-ink-muted mb-1.5">
               确认密码 <span class="text-rose-400">*</span>
             </label>
             <input
@@ -213,11 +208,11 @@ async function handleSubmit(): Promise<void> {
               :type="showPassword ? 'text' : 'password'"
               autocomplete="new-password"
               placeholder="再次输入密码"
-              class="w-full h-10 rounded-xl border bg-[#0B0D10] px-3.5 text-sm text-[#F3F5F8] placeholder-[#647082] focus:outline-none transition"
+              class="w-full h-10 rounded-lg border bg-canvas px-3.5 text-sm text-ink placeholder-ink-subtle transition-colors"
               :class="
                 confirmError
                   ? 'border-rose-500/60 focus:border-rose-400'
-                  : 'border-white/[0.09] focus:border-sky-400/60'
+                  : 'border-white/[0.1] focus:border-white/35'
               "
               @input="confirmError = ''"
             />
@@ -226,7 +221,7 @@ async function handleSubmit(): Promise<void> {
 
           <div
             v-if="generalError"
-            class="rounded-xl border border-rose-500/35 bg-rose-500/10 px-3.5 py-2.5 text-xs text-rose-200"
+            class="rounded-lg border border-rose-500/35 bg-rose-500/10 px-3.5 py-2.5 text-xs text-rose-200"
           >
             {{ generalError }}
           </div>
@@ -234,7 +229,7 @@ async function handleSubmit(): Promise<void> {
           <button
             type="submit"
             :disabled="submitting"
-            class="w-full h-11 rounded-xl bg-[#F3F5F8] text-[#0B0D10] text-sm font-semibold flex items-center justify-center gap-2 hover:bg-white transition cursor-pointer disabled:opacity-50 mt-2"
+            class="w-full h-11 rounded-lg bg-ink text-canvas text-sm font-semibold flex items-center justify-center gap-2 hover:bg-white transition-colors cursor-pointer disabled:opacity-50 mt-2"
           >
             <Loader2 v-if="submitting" class="h-4 w-4 animate-spin" />
             <UserPlus v-else class="h-4 w-4" />
