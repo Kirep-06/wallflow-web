@@ -4,7 +4,9 @@ import { useRoute, useRouter } from 'vue-router'
 import { Bookmark, Download, Heart } from 'lucide-vue-next'
 import { getFriendlyErrorMessage } from '@/api/errors'
 import UserAvatar from '@/components/common/UserAvatar.vue'
+import { USE_MOCK } from '@/services/config'
 import { interactionService } from '@/services/interaction'
+import { wallpaperService } from '@/services/wallpaper'
 import { useAuthStore } from '@/stores/auth'
 import { useFeedStore } from '@/stores/feed'
 import { useToastStore } from '@/stores/toast'
@@ -142,10 +144,24 @@ async function handleToggleFavorite(): Promise<void> {
   }
 }
 
-function handleQuickDownload(): void {
+async function handleQuickDownload(): Promise<void> {
+  let downloadUrl = props.item.thumb_url
+  if (!USE_MOCK) {
+    try {
+      const detail = await wallpaperService.getWallpaperDetail(props.item.id)
+      downloadUrl = detail.raw_url
+    } catch (err) {
+      toast.error(getFriendlyErrorMessage(err))
+      return
+    }
+  }
+
+  const ext = downloadUrl.startsWith('data:image/svg') ? 'svg' : 'webp'
   const link = document.createElement('a')
-  link.href = props.item.thumb_url
-  link.download = `${props.item.title || 'wallpaper'}-${props.item.width}x${props.item.height}.svg`
+  link.href = downloadUrl
+  link.download = `${props.item.title || 'wallpaper'}-${props.item.width}x${props.item.height}.${ext}`
+  link.target = '_blank'
+  link.rel = 'noopener noreferrer'
   document.body.appendChild(link)
   link.click()
   document.body.removeChild(link)

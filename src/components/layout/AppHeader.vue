@@ -133,7 +133,7 @@ onUnmounted(() => document.removeEventListener('click', handleDocClick))
           v-if="USE_MOCK"
           type="button"
           title="切换游客态与已登录演示态以预览全站交互"
-          class="hidden lg:inline-flex items-center gap-2 h-8 rounded-full border px-3 text-xs font-medium transition cursor-pointer"
+          class="hidden md:inline-flex items-center gap-2 h-8 rounded-full border px-3 text-xs font-medium transition cursor-pointer"
           :class="
             authStore.isAuthenticated
               ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/15'

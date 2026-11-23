@@ -1,0 +1,115 @@
+import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
+import { useAuthStore } from '@/stores/auth'
+
+declare module 'vue-router' {
+  interface RouteMeta {
+    title?: string
+    requiresAuth?: boolean
+    guestOnly?: boolean
+  }
+}
+
+const routes: RouteRecordRaw[] = [
+  {
+    path: '/',
+    name: 'discover',
+    component: () => import('@/views/DiscoverView.vue'),
+    meta: { title: '发现 · WallFlow' },
+  },
+  {
+    path: '/hot',
+    name: 'hot',
+    component: () => import('@/views/HotView.vue'),
+    meta: { title: '热门榜 Top 100 · WallFlow' },
+  },
+  {
+    path: '/following',
+    name: 'following',
+    component: () => import('@/views/FollowingView.vue'),
+    meta: { title: '关注动态 · WallFlow' },
+  },
+  {
+    path: '/wallpapers/:id',
+    name: 'wallpaper-detail',
+    component: () => import('@/views/WallpaperDetailView.vue'),
+    meta: { title: '壁纸详情 · WallFlow' },
+  },
+  {
+    path: '/upload',
+    name: 'upload',
+    component: () => import('@/views/UploadView.vue'),
+    meta: { title: '投稿壁纸 · WallFlow', requiresAuth: true },
+  },
+  {
+    path: '/login',
+    name: 'login',
+    component: () => import('@/views/LoginView.vue'),
+    meta: { title: '登录 · WallFlow', guestOnly: true },
+  },
+  {
+    path: '/register',
+    name: 'register',
+    component: () => import('@/views/RegisterView.vue'),
+    meta: { title: '注册 · WallFlow', guestOnly: true },
+  },
+  {
+    path: '/users/:id',
+    name: 'user-profile',
+    component: () => import('@/views/UserProfileView.vue'),
+    meta: { title: '创作者主页 · WallFlow' },
+  },
+  {
+    path: '/settings',
+    name: 'settings',
+    component: () => import('@/views/SettingsView.vue'),
+    meta: { title: '个人设置 · WallFlow', requiresAuth: true },
+  },
+  {
+    path: '/me/library',
+    name: 'library',
+    component: () => import('@/views/LibraryView.vue'),
+    meta: { title: '收藏与赞过 · WallFlow', requiresAuth: true },
+  },
+  {
+    path: '/:pathMatch(.*)*',
+    name: 'not-found',
+    component: () => import('@/views/NotFoundView.vue'),
+    meta: { title: '页面未找到 · WallFlow' },
+  },
+]
+
+const router = createRouter({
+  history: createWebHistory(),
+  routes,
+  scrollBehavior(_to, _from, savedPosition) {
+    if (savedPosition) return savedPosition
+    return { top: 0 }
+  },
+})
+
+router.beforeEach(async (to) => {
+  const authStore = useAuthStore()
+  if (!authStore.hydrated) {
+    await authStore.hydrate()
+  }
+
+  if (to.meta.requiresAuth && !authStore.isAuthenticated) {
+    return {
+      path: '/login',
+      query: { redirect: to.fullPath },
+    }
+  }
+
+  if (to.meta.guestOnly && authStore.isAuthenticated) {
+    const raw = to.query.redirect
+    return typeof raw === 'string' && raw.startsWith('/') ? raw : '/'
+  }
+
+  return true
+})
+
+router.afterEach((to) => {
+  document.title = to.meta.title ?? 'WallFlow · 4K 高清壁纸画廊'
+})
+
+export default router
