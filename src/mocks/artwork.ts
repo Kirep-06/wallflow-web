@@ -361,9 +361,8 @@ export function generateAvatarDataUri(c1: string, c2: string, glyph: string): st
       </linearGradient>
     </defs>
     <rect width="160" height="160" fill="url(#av)"/>
-    <circle cx="124" cy="34" r="42" fill="#FFFFFF" opacity="0.14"/>
-    <circle cx="34" cy="134" r="48" fill="#000000" opacity="0.16"/>
-    <text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" fill="#FFFFFF" font-family="Inter, PingFang SC, sans-serif" font-size="64" font-weight="600">${glyph}</text>
+    <circle cx="128" cy="30" r="44" fill="#FFFFFF" opacity="0.06"/>
+    <text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" fill="#F4F4F5" font-family="PingFang SC, Microsoft YaHei, sans-serif" font-size="60" font-weight="500">${glyph}</text>
   </svg>`
   return encodeSvg(svg)
 }
