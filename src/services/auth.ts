@@ -1,5 +1,4 @@
 import { requestData, uploadFileDirect } from '@/api/http'
-import { mockEngine } from '@/mocks/mockEngine'
 import type {
   AuthResult,
   LoginRequest,
@@ -9,11 +8,11 @@ import type {
   UploadTokenResult,
   UserProfile,
 } from '@/types/api'
-import { USE_MOCK } from './config'
+import { loadMockEngine, USE_MOCK } from './config'
 
 export const authService = {
-  login(payload: LoginRequest): Promise<AuthResult> {
-    if (USE_MOCK) return mockEngine.login(payload)
+  async login(payload: LoginRequest): Promise<AuthResult> {
+    if (USE_MOCK) return (await loadMockEngine()).login(payload)
     return requestData<AuthResult>({
       url: '/api/v1/auth/login',
       method: 'POST',
@@ -21,8 +20,8 @@ export const authService = {
     })
   },
 
-  register(payload: RegisterRequest): Promise<AuthResult> {
-    if (USE_MOCK) return mockEngine.register(payload)
+  async register(payload: RegisterRequest): Promise<AuthResult> {
+    if (USE_MOCK) return (await loadMockEngine()).register(payload)
     return requestData<AuthResult>({
       url: '/api/v1/auth/register',
       method: 'POST',
@@ -31,23 +30,23 @@ export const authService = {
   },
 
   async logout(): Promise<void> {
-    if (USE_MOCK) return mockEngine.logout()
+    if (USE_MOCK) return (await loadMockEngine()).logout()
     await requestData<null>({
       url: '/api/v1/auth/logout',
       method: 'POST',
     })
   },
 
-  getMe(): Promise<UserProfile> {
-    if (USE_MOCK) return mockEngine.getMe()
+  async getMe(): Promise<UserProfile> {
+    if (USE_MOCK) return (await loadMockEngine()).getMe()
     return requestData<UserProfile>({
       url: '/api/v1/users/me',
       method: 'GET',
     })
   },
 
-  patchMe(payload: PatchProfileRequest): Promise<UserProfile> {
-    if (USE_MOCK) return mockEngine.patchMe(payload)
+  async patchMe(payload: PatchProfileRequest): Promise<UserProfile> {
+    if (USE_MOCK) return (await loadMockEngine()).patchMe(payload)
     return requestData<UserProfile>({
       url: '/api/v1/users/me',
       method: 'PATCH',
@@ -55,8 +54,8 @@ export const authService = {
     })
   },
 
-  createUploadToken(payload: UploadTokenRequest): Promise<UploadTokenResult> {
-    if (USE_MOCK) return mockEngine.createUploadToken(payload)
+  async createUploadToken(payload: UploadTokenRequest): Promise<UploadTokenResult> {
+    if (USE_MOCK) return (await loadMockEngine()).createUploadToken(payload)
     return requestData<UploadTokenResult>({
       url: '/api/v1/uploads/token',
       method: 'POST',
@@ -72,7 +71,7 @@ export const authService = {
     onProgress?: (percent: number) => void
   }): Promise<void> {
     if (USE_MOCK) {
-      return mockEngine.simulateDirectUpload({
+      return (await loadMockEngine()).simulateDirectUpload({
         objectKey: params.tokenResult.object_key,
         file: params.file,
         width: params.width ?? 3840,

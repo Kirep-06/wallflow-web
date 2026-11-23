@@ -1,5 +1,4 @@
-import { http, requestData } from '@/api/http'
-import { mockEngine } from '@/mocks/mockEngine'
+import { cleanQuery, http, requestData } from '@/api/http'
 import type {
   ApiEnvelope,
   CategoryItem,
@@ -14,21 +13,11 @@ import type {
   WallpaperDetail,
   WallpaperSummary,
 } from '@/types/api'
-import { USE_MOCK } from './config'
-
-function cleanQuery(obj: Record<string, string | number | undefined>): Record<string, string | number> {
-  const out: Record<string, string | number> = {}
-  for (const [k, v] of Object.entries(obj)) {
-    if (v !== undefined && v !== '') {
-      out[k] = v
-    }
-  }
-  return out
-}
+import { loadMockEngine, USE_MOCK } from './config'
 
 export const wallpaperService = {
   async listCategories(): Promise<CategoryItem[]> {
-    if (USE_MOCK) return mockEngine.listCategories()
+    if (USE_MOCK) return (await loadMockEngine()).listCategories()
     const res = await requestData<CategoryList>({
       url: '/api/v1/categories',
       method: 'GET',
@@ -37,7 +26,7 @@ export const wallpaperService = {
   },
 
   async listTags(params?: { q?: string; limit?: number }): Promise<TagItem[]> {
-    if (USE_MOCK) return mockEngine.listTags(params)
+    if (USE_MOCK) return (await loadMockEngine()).listTags(params)
     const res = await requestData<TagList>({
       url: '/api/v1/tags',
       method: 'GET',
@@ -46,8 +35,8 @@ export const wallpaperService = {
     return res.items
   },
 
-  listWallpapers(params?: ListWallpapersParams): Promise<PageData<WallpaperSummary>> {
-    if (USE_MOCK) return mockEngine.listWallpapers(params)
+  async listWallpapers(params?: ListWallpapersParams): Promise<PageData<WallpaperSummary>> {
+    if (USE_MOCK) return (await loadMockEngine()).listWallpapers(params)
     return requestData<PageData<WallpaperSummary>>({
       url: '/api/v1/wallpapers',
       method: 'GET',
@@ -63,7 +52,7 @@ export const wallpaperService = {
   async listHotFeed(
     params?: CursorPageParams & { ifNoneMatch?: string; forceBump?: boolean },
   ): Promise<HotFeedResult> {
-    if (USE_MOCK) return mockEngine.listHotFeed(params)
+    if (USE_MOCK) return (await loadMockEngine()).listHotFeed(params)
     const headers: Record<string, string> = {}
     if (!params?.cursor && params?.ifNoneMatch) {
       headers['If-None-Match'] = params.ifNoneMatch
@@ -84,8 +73,8 @@ export const wallpaperService = {
     }
   },
 
-  listFollowingFeed(params?: CursorPageParams): Promise<PageData<WallpaperSummary>> {
-    if (USE_MOCK) return mockEngine.listFollowingFeed(params)
+  async listFollowingFeed(params?: CursorPageParams): Promise<PageData<WallpaperSummary>> {
+    if (USE_MOCK) return (await loadMockEngine()).listFollowingFeed(params)
     return requestData<PageData<WallpaperSummary>>({
       url: '/api/v1/feed/following',
       method: 'GET',
@@ -93,16 +82,16 @@ export const wallpaperService = {
     })
   },
 
-  getWallpaperDetail(id: string): Promise<WallpaperDetail> {
-    if (USE_MOCK) return mockEngine.getWallpaperDetail(id)
+  async getWallpaperDetail(id: string): Promise<WallpaperDetail> {
+    if (USE_MOCK) return (await loadMockEngine()).getWallpaperDetail(id)
     return requestData<WallpaperDetail>({
       url: `/api/v1/wallpapers/${encodeURIComponent(id)}`,
       method: 'GET',
     })
   },
 
-  createWallpaper(payload: CreateWallpaperRequest): Promise<WallpaperDetail> {
-    if (USE_MOCK) return mockEngine.createWallpaper(payload)
+  async createWallpaper(payload: CreateWallpaperRequest): Promise<WallpaperDetail> {
+    if (USE_MOCK) return (await loadMockEngine()).createWallpaper(payload)
     return requestData<WallpaperDetail>({
       url: '/api/v1/wallpapers',
       method: 'POST',
@@ -111,7 +100,7 @@ export const wallpaperService = {
   },
 
   async deleteWallpaper(id: string): Promise<void> {
-    if (USE_MOCK) return mockEngine.deleteWallpaper(id)
+    if (USE_MOCK) return (await loadMockEngine()).deleteWallpaper(id)
     await requestData<null>({
       url: `/api/v1/wallpapers/${encodeURIComponent(id)}`,
       method: 'DELETE',
