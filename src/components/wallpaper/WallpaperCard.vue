@@ -1,0 +1,279 @@
+<script setup lang="ts">
+import { computed, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { Bookmark, Download, Heart } from 'lucide-vue-next'
+import { getFriendlyErrorMessage } from '@/api/errors'
+import UserAvatar from '@/components/common/UserAvatar.vue'
+import { interactionService } from '@/services/interaction'
+import { useAuthStore } from '@/stores/auth'
+import { useFeedStore } from '@/stores/feed'
+import { useToastStore } from '@/stores/toast'
+import type { WallpaperSummary } from '@/types/api'
+import { formatCount } from '@/utils/format'
+
+const props = defineProps<{
+  item: WallpaperSummary
+  /** 热门榜展示排位角标（1~100） */
+  rank?: number
+}>()
+
+const emit = defineEmits<{
+  update: [id: string, patch: Partial<WallpaperSummary>]
+  unliked: [id: string]
+  unfavorited: [id: string]
+}>()
+
+const authStore = useAuthStore()
+const feedStore = useFeedStore()
+const toast = useToastStore()
+const router = useRouter()
+const route = useRoute()
+
+const likeLock = ref(false)
+const favLock = ref(false)
+const imgLoaded = ref(false)
+
+/** 利用真实 width / height 提前占位消除 CLS */
+const aspectRatioStyle = computed(() => {
+  const w = Math.max(1, props.item.width)
+  const h = Math.max(1, props.item.height)
+  return { aspectRatio: `${w} / ${h}` }
+})
+
+const rankBadgeClass = computed(() => {
+  if (props.rank === 1) {
+    return 'bg-amber-400/95 text-[#0B0D10] font-bold shadow-lg shadow-amber-500/20'
+  }
+  if (props.rank === 2) {
+    return 'bg-slate-200/95 text-[#0B0D10] font-bold'
+  }
+  if (props.rank === 3) {
+    return 'bg-orange-400/90 text-[#0B0D10] font-bold'
+  }
+  return 'bg-black/60 text-[#F3F5F8] border border-white/15 backdrop-blur-md font-semibold'
+})
+
+function openDetail(): void {
+  void router.push(`/wallpapers/${props.item.id}`)
+}
+
+function openAuthor(): void {
+  void router.push(`/users/${props.item.author.id}`)
+}
+
+async function handleToggleLike(): Promise<void> {
+  if (likeLock.value) return
+  if (!authStore.isAuthenticated) {
+    toast.info('登录后即可点赞喜欢的壁纸')
+    void router.push({ path: '/login', query: { redirect: route.fullPath } })
+    return
+  }
+
+  likeLock.value = true
+  const prevLiked = props.item.is_liked
+  const prevCount = props.item.like_count
+  const nextLiked = !prevLiked
+  const nextCount = Math.max(0, prevCount + (nextLiked ? 1 : -1))
+
+  // 乐观更新
+  const optimistic = { is_liked: nextLiked, like_count: nextCount }
+  emit('update', props.item.id, optimistic)
+  feedStore.syncHotItem(props.item.id, optimistic)
+
+  try {
+    const res = nextLiked
+      ? await interactionService.likeWallpaper(props.item.id)
+      : await interactionService.unlikeWallpaper(props.item.id)
+    if (res.is_liked !== nextLiked) {
+      const corrected = { is_liked: res.is_liked }
+      emit('update', props.item.id, corrected)
+      feedStore.syncHotItem(props.item.id, corrected)
+    }
+    if (!res.is_liked) {
+      emit('unliked', props.item.id)
+    }
+  } catch (err) {
+    const rollback = { is_liked: prevLiked, like_count: prevCount }
+    emit('update', props.item.id, rollback)
+    feedStore.syncHotItem(props.item.id, rollback)
+    toast.error(getFriendlyErrorMessage(err))
+  } finally {
+    likeLock.value = false
+  }
+}
+
+async function handleToggleFavorite(): Promise<void> {
+  if (favLock.value) return
+  if (!authStore.isAuthenticated) {
+    toast.info('登录后即可收藏壁纸')
+    void router.push({ path: '/login', query: { redirect: route.fullPath } })
+    return
+  }
+
+  favLock.value = true
+  const prevFav = props.item.is_favorited
+  const prevCount = props.item.fav_count
+  const nextFav = !prevFav
+  const nextCount = Math.max(0, prevCount + (nextFav ? 1 : -1))
+
+  const optimistic = { is_favorited: nextFav, fav_count: nextCount }
+  emit('update', props.item.id, optimistic)
+  feedStore.syncHotItem(props.item.id, optimistic)
+
+  try {
+    const res = nextFav
+      ? await interactionService.favoriteWallpaper(props.item.id)
+      : await interactionService.unfavoriteWallpaper(props.item.id)
+    if (res.is_favorited !== nextFav) {
+      const corrected = { is_favorited: res.is_favorited }
+      emit('update', props.item.id, corrected)
+      feedStore.syncHotItem(props.item.id, corrected)
+    }
+    if (!res.is_favorited) {
+      emit('unfavorited', props.item.id)
+    }
+  } catch (err) {
+    const rollback = { is_favorited: prevFav, fav_count: prevCount }
+    emit('update', props.item.id, rollback)
+    feedStore.syncHotItem(props.item.id, rollback)
+    toast.error(getFriendlyErrorMessage(err))
+  } finally {
+    favLock.value = false
+  }
+}
+
+function handleQuickDownload(): void {
+  const link = document.createElement('a')
+  link.href = props.item.thumb_url
+  link.download = `${props.item.title || 'wallpaper'}-${props.item.width}x${props.item.height}.svg`
+  document.body.appendChild(link)
+  link.click()
+  document.body.removeChild(link)
+
+  interactionService.recordDownload(props.item.id)
+  const patch = { download_count: props.item.download_count + 1 }
+  emit('update', props.item.id, patch)
+  feedStore.syncHotItem(props.item.id, patch)
+  toast.success('已开始下载壁纸')
+}
+</script>
+
+<template>
+  <article
+    class="group relative overflow-hidden rounded-xl bg-[#141820] border border-white/[0.06] hover:border-white/[0.16] transition-all duration-300 cursor-pointer"
+    :style="aspectRatioStyle"
+    @click="openDetail"
+  >
+    <!-- 骨架占位底 -->
+    <div v-if="!imgLoaded" class="absolute inset-0 skeleton-shimmer" />
+
+    <!-- 壁纸缩略图 -->
+    <img
+      :src="item.thumb_url"
+      :alt="item.title"
+      loading="lazy"
+      decoding="async"
+      class="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
+      :class="imgLoaded ? 'opacity-100' : 'opacity-0'"
+      @load="imgLoaded = true"
+    />
+
+    <!-- 左上角克制角标：热门排位 + 4K 徽标 -->
+    <div class="pointer-events-none absolute top-2.5 left-2.5 z-10 flex items-center gap-1.5">
+      <span
+        v-if="rank !== undefined"
+        class="inline-flex h-6 min-w-6 items-center justify-center rounded-md px-1.5 text-[11px] tabular-nums tracking-tight"
+        :class="rankBadgeClass"
+      >
+        #{{ rank }}
+      </span>
+      <span
+        v-if="item.is_4k"
+        class="inline-flex h-6 items-center rounded-md border border-amber-300/35 bg-black/55 px-1.5 text-[10px] font-semibold tracking-wider text-amber-300 backdrop-blur-md"
+      >
+        4K
+      </span>
+    </div>
+
+    <!-- 右上角悬浮快捷互动按钮 -->
+    <div
+      class="absolute top-2.5 right-2.5 z-10 flex items-center gap-1.5 opacity-100 sm:opacity-0 sm:translate-y-1 sm:group-hover:opacity-100 sm:group-hover:translate-y-0 transition-all duration-200"
+    >
+      <button
+        type="button"
+        :title="item.is_liked ? '取消点赞' : '点赞'"
+        class="flex h-8 w-8 items-center justify-center rounded-lg border backdrop-blur-md transition active:scale-90 cursor-pointer"
+        :class="
+          item.is_liked
+            ? 'border-rose-400/50 bg-rose-500/25 text-rose-300'
+            : 'border-white/15 bg-black/55 text-white/90 hover:bg-black/75'
+        "
+        @click.stop="handleToggleLike"
+      >
+        <Heart class="h-3.5 w-3.5" :class="item.is_liked ? 'fill-rose-400 text-rose-400' : ''" />
+      </button>
+
+      <button
+        type="button"
+        :title="item.is_favorited ? '取消收藏' : '收藏'"
+        class="flex h-8 w-8 items-center justify-center rounded-lg border backdrop-blur-md transition active:scale-90 cursor-pointer"
+        :class="
+          item.is_favorited
+            ? 'border-amber-400/50 bg-amber-500/25 text-amber-300'
+            : 'border-white/15 bg-black/55 text-white/90 hover:bg-black/75'
+        "
+        @click.stop="handleToggleFavorite"
+      >
+        <Bookmark
+          class="h-3.5 w-3.5"
+          :class="item.is_favorited ? 'fill-amber-400 text-amber-400' : ''"
+        />
+      </button>
+
+      <button
+        type="button"
+        title="快捷下载"
+        class="flex h-8 w-8 items-center justify-center rounded-lg border border-white/15 bg-black/55 text-white/90 hover:bg-black/75 backdrop-blur-md transition active:scale-90 cursor-pointer"
+        @click.stop="handleQuickDownload"
+      >
+        <Download class="h-3.5 w-3.5" />
+      </button>
+    </div>
+
+    <!-- 底部悬浮信息层 -->
+    <div
+      class="absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-black/88 via-black/48 to-transparent px-3 pt-10 pb-3 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity duration-200"
+    >
+      <h3 class="truncate text-sm font-medium text-white drop-shadow-sm">
+        {{ item.title }}
+      </h3>
+      <div class="mt-2 flex items-center justify-between gap-2">
+        <button
+          type="button"
+          class="flex min-w-0 items-center gap-1.5 text-left hover:opacity-90 transition cursor-pointer"
+          @click.stop="openAuthor"
+        >
+          <UserAvatar :src="item.author.avatar_url" :name="item.author.nickname" size="xs" />
+          <span class="truncate text-xs text-white/85">{{ item.author.nickname }}</span>
+        </button>
+
+        <div class="flex shrink-0 items-center gap-2.5 text-[11px] tabular-nums text-white/80">
+          <span class="inline-flex items-center gap-0.5">
+            <Heart
+              class="h-3 w-3"
+              :class="item.is_liked ? 'fill-rose-400 text-rose-400' : 'text-white/70'"
+            />
+            {{ formatCount(item.like_count) }}
+          </span>
+          <span class="inline-flex items-center gap-0.5">
+            <Bookmark
+              class="h-3 w-3"
+              :class="item.is_favorited ? 'fill-amber-400 text-amber-400' : 'text-white/70'"
+            />
+            {{ formatCount(item.fav_count) }}
+          </span>
+        </div>
+      </div>
+    </div>
+  </article>
+</template>
