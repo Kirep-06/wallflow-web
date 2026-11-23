@@ -6,13 +6,8 @@ import {
   Bookmark,
   Calendar,
   Download,
-  FileImage,
-  FolderOpen,
-  HardDrive,
   Heart,
   Maximize2,
-  Monitor,
-  Tag,
   Trash2,
 } from 'lucide-vue-next'
 import { ApiError, ErrorCode, getFriendlyErrorMessage } from '@/api/errors'
@@ -50,6 +45,7 @@ const notFound = ref(false)
 
 const likeLock = ref(false)
 const favLock = ref(false)
+const rawLoaded = ref(false)
 const lightboxOpen = ref(false)
 const deleteDialogOpen = ref(false)
 const deleting = ref(false)
@@ -66,6 +62,7 @@ async function loadDetail(): Promise<void> {
   if (!wallpaperId.value) return
   loading.value = true
   notFound.value = false
+  rawLoaded.value = false
   try {
     const detail = await wallpaperService.getWallpaperDetail(wallpaperId.value)
     wallpaper.value = detail
@@ -233,7 +230,7 @@ onMounted(() => void loadDetail())
     <div class="mb-5 flex items-center justify-between gap-3">
       <button
         type="button"
-        class="inline-flex items-center gap-1.5 h-8 rounded-full border border-white/[0.08] bg-white/[0.03] px-3.5 text-xs font-medium text-[#D8DEE9] hover:bg-white/[0.08] transition cursor-pointer"
+        class="inline-flex items-center gap-1.5 h-8 rounded-md border border-white/[0.08] bg-white/[0.03] px-3 text-xs font-medium text-ink-muted hover:text-ink hover:bg-white/[0.08] transition-colors cursor-pointer"
         @click="goBack"
       >
         <ArrowLeft class="h-3.5 w-3.5" />
@@ -243,7 +240,7 @@ onMounted(() => void loadDetail())
       <button
         v-if="isOwner"
         type="button"
-        class="inline-flex items-center gap-1.5 h-8 rounded-full border border-rose-500/25 bg-rose-500/10 px-3.5 text-xs font-medium text-rose-300 hover:bg-rose-500/18 transition cursor-pointer"
+        class="inline-flex items-center gap-1.5 h-8 rounded-md border border-rose-500/25 bg-rose-500/10 px-3 text-xs font-medium text-rose-300 hover:bg-rose-500/18 transition-colors cursor-pointer"
         @click="deleteDialogOpen = true"
       >
         <Trash2 class="h-3.5 w-3.5" />
@@ -252,15 +249,12 @@ onMounted(() => void loadDetail())
     </div>
 
     <!-- 骨架态 -->
-    <div v-if="loading" class="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_380px] gap-6">
+    <div v-if="loading" class="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_360px] gap-6">
       <div class="space-y-6">
-        <div class="w-full aspect-video rounded-2xl skeleton-shimmer" />
-        <div class="h-44 rounded-2xl skeleton-shimmer" />
+        <div class="w-full aspect-video rounded-xl skeleton-shimmer" />
+        <div class="h-44 rounded-xl skeleton-shimmer" />
       </div>
-      <div class="space-y-4">
-        <div class="h-56 rounded-2xl skeleton-shimmer" />
-        <div class="h-48 rounded-2xl skeleton-shimmer" />
-      </div>
+      <div class="h-96 rounded-xl skeleton-shimmer" />
     </div>
 
     <!-- 404 空态 -->
@@ -272,7 +266,7 @@ onMounted(() => void loadDetail())
       <template #action>
         <RouterLink
           to="/"
-          class="inline-flex items-center h-10 rounded-full bg-[#F3F5F8] px-6 text-sm font-medium text-[#0B0D10] hover:bg-white transition"
+          class="inline-flex items-center h-9 rounded-md bg-ink px-5 text-sm font-medium text-canvas hover:bg-white transition-colors"
         >
           返回首页发现
         </RouterLink>
@@ -282,30 +276,39 @@ onMounted(() => void loadDetail())
     <!-- 详情双栏主体 -->
     <div
       v-else
-      class="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_370px] xl:grid-cols-[minmax(0,1fr)_400px] gap-6 items-start"
+      class="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_360px] xl:grid-cols-[minmax(0,1fr)_380px] gap-6 items-start"
     >
-      <!-- 左侧：沉浸大图展台 + 作品简介 + 一级评论区 -->
+      <!-- 左侧：暗房大图展台 + 作品简介 + 评论区 -->
       <div class="space-y-6 min-w-0">
-        <!-- 展台画布 -->
+        <!-- 展台画布（缩略图渐进占位 -> 原图平滑切入） -->
         <div
-          class="group relative overflow-hidden rounded-2xl border border-white/[0.08] bg-[#06080B] flex items-center justify-center p-2 sm:p-4"
+          class="group relative overflow-hidden rounded-xl border border-white/[0.07] bg-[#050506] flex items-center justify-center p-2 sm:p-4 min-h-[280px]"
         >
+          <img
+            v-if="!rawLoaded && wallpaper.thumb_url"
+            :src="wallpaper.thumb_url"
+            alt=""
+            aria-hidden="true"
+            class="max-h-[76vh] w-auto max-w-full rounded-lg object-contain blur-xs opacity-70"
+          />
           <img
             :src="wallpaper.raw_url"
             :alt="wallpaper.title"
-            class="max-h-[76vh] w-auto max-w-full rounded-xl object-contain shadow-2xl cursor-zoom-in"
+            class="max-h-[76vh] w-auto max-w-full rounded-lg object-contain cursor-zoom-in transition-opacity duration-300"
+            :class="rawLoaded ? 'opacity-100' : 'opacity-0 absolute'"
+            @load="rawLoaded = true"
             @click="lightboxOpen = true"
           />
 
-          <div class="absolute top-4 left-4 flex items-center gap-2">
+          <div class="pointer-events-none absolute top-3.5 left-3.5 flex items-center gap-1.5">
             <span
               v-if="wallpaper.is_4k"
-              class="inline-flex h-6 items-center rounded-md border border-amber-300/40 bg-black/65 px-2 text-[11px] font-semibold tracking-wider text-amber-300 backdrop-blur-md"
+              class="inline-flex h-6 items-center rounded bg-black/80 border border-white/15 px-2 text-[11px] font-semibold tracking-wider text-amber-300"
             >
-              4K UHD
+              4K
             </span>
             <span
-              class="inline-flex h-6 items-center rounded-md border border-white/15 bg-black/60 px-2 text-[11px] tabular-nums text-white/85 backdrop-blur-md"
+              class="inline-flex h-6 items-center rounded bg-black/75 border border-white/10 px-2 text-[11px] tabular-nums text-white/85"
             >
               {{ resolutionText }}
             </span>
@@ -313,27 +316,24 @@ onMounted(() => void loadDetail())
 
           <button
             type="button"
-            title="全屏沉浸预览"
-            class="absolute bottom-4 right-4 inline-flex items-center gap-1.5 h-9 rounded-full border border-white/15 bg-black/70 px-3.5 text-xs font-medium text-white backdrop-blur-md opacity-90 sm:opacity-0 sm:group-hover:opacity-100 hover:bg-black/90 transition cursor-pointer"
+            title="全屏检视（支持 1:1 像素与拖拽）"
+            class="absolute bottom-3.5 right-3.5 inline-flex items-center gap-1.5 h-8 rounded-md border border-white/15 bg-black/80 px-3 text-xs font-medium text-white opacity-90 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100 hover:bg-black transition-opacity cursor-pointer"
             @click="lightboxOpen = true"
           >
             <Maximize2 class="h-3.5 w-3.5" />
-            <span>全屏沉浸预览</span>
+            <span>全屏检视</span>
           </button>
         </div>
 
         <!-- 作品简介（若有） -->
-        <div
-          v-if="wallpaper.description"
-          class="rounded-2xl border border-white/[0.07] bg-[#12151B]/80 p-5"
-        >
-          <h2 class="text-xs font-medium uppercase tracking-wider text-[#647082] mb-2">作品说明</h2>
-          <p class="text-sm leading-relaxed text-[#D8DEE9] whitespace-pre-wrap">
+        <div v-if="wallpaper.description" class="border-t border-white/[0.06] pt-5">
+          <h2 class="text-xs font-medium tracking-wider text-ink-subtle mb-2">作品说明</h2>
+          <p class="text-sm leading-relaxed text-ink-muted whitespace-pre-wrap max-w-[70ch]">
             {{ wallpaper.description }}
           </p>
         </div>
 
-        <!-- 一级纯文本评论区 -->
+        <!-- 评论区 -->
         <CommentSection
           :wallpaper-id="wallpaper.id"
           :wallpaper-author-id="wallpaper.author.id"
@@ -342,18 +342,18 @@ onMounted(() => void loadDetail())
         />
       </div>
 
-      <!-- 右侧：信息与操作侧栏 -->
-      <aside class="space-y-4 lg:sticky lg:top-22">
-        <!-- 核心标题与主操作卡 -->
-        <div class="rounded-2xl border border-white/[0.08] bg-[#12151B] p-5 space-y-5">
+      <!-- 右侧：单一连续暗房信息侧栏（消除卡片套卡片） -->
+      <aside class="lg:sticky lg:top-20 rounded-xl border border-white/[0.08] bg-surface divide-y divide-white/[0.06]">
+        <!-- 1. 标题与主操作 -->
+        <div class="p-5 space-y-4">
           <div>
-            <h1 class="text-lg sm:text-xl font-semibold leading-snug text-[#F3F5F8]">
+            <h1 class="text-lg sm:text-xl font-semibold leading-snug tracking-tight text-ink">
               {{ wallpaper.title }}
             </h1>
-            <div class="mt-2 flex flex-wrap items-center gap-3 text-xs text-[#647082]">
+            <div class="mt-1.5 flex flex-wrap items-center gap-3 text-xs text-ink-subtle">
               <span class="inline-flex items-center gap-1">
                 <Calendar class="h-3.5 w-3.5" />
-                发布于 {{ formatFullDate(wallpaper.created_at) }}
+                {{ formatFullDate(wallpaper.created_at) }}
               </span>
               <span class="tabular-nums">{{ formatCount(wallpaper.download_count) }} 次下载</span>
             </div>
@@ -362,28 +362,29 @@ onMounted(() => void loadDetail())
           <!-- 原图下载主按钮 -->
           <button
             type="button"
-            class="w-full h-11 rounded-xl bg-[#F3F5F8] text-[#0B0D10] font-semibold text-sm flex items-center justify-center gap-2 hover:bg-white active:scale-[0.99] transition cursor-pointer shadow-lg shadow-white/5"
+            class="w-full h-10 rounded-lg bg-ink text-canvas font-semibold text-sm flex items-center justify-center gap-2 hover:bg-white active:scale-[0.99] transition-colors cursor-pointer"
             @click="handleDownloadRaw"
           >
             <Download class="h-4 w-4" />
-            <span>下载无损原图（{{ formatBytes(wallpaper.size_bytes) }}）</span>
+            <span>下载原图（{{ formatBytes(wallpaper.size_bytes) }}）</span>
           </button>
 
           <!-- 点赞与收藏双按钮 -->
-          <div class="grid grid-cols-2 gap-2.5">
+          <div class="grid grid-cols-2 gap-2">
             <button
               type="button"
               :disabled="likeLock"
-              class="h-10 rounded-xl border text-sm font-medium flex items-center justify-center gap-2 transition active:scale-95 cursor-pointer disabled:opacity-60"
+              :aria-pressed="wallpaper.is_liked"
+              class="h-9 rounded-lg border text-sm font-medium flex items-center justify-center gap-1.5 transition-colors active:scale-95 cursor-pointer disabled:opacity-60"
               :class="
                 wallpaper.is_liked
                   ? 'border-rose-500/45 bg-rose-500/15 text-rose-300'
-                  : 'border-white/[0.1] bg-white/[0.03] text-[#D8DEE9] hover:bg-white/[0.07]'
+                  : 'border-white/[0.1] bg-white/[0.03] text-ink-muted hover:text-ink hover:bg-white/[0.07]'
               "
               @click="handleToggleLike"
             >
               <Heart
-                class="h-4 w-4"
+                class="h-3.5 w-3.5"
                 :class="wallpaper.is_liked ? 'fill-rose-400 text-rose-400' : ''"
               />
               <span>{{ wallpaper.is_liked ? '已赞' : '点赞' }}</span>
@@ -395,16 +396,17 @@ onMounted(() => void loadDetail())
             <button
               type="button"
               :disabled="favLock"
-              class="h-10 rounded-xl border text-sm font-medium flex items-center justify-center gap-2 transition active:scale-95 cursor-pointer disabled:opacity-60"
+              :aria-pressed="wallpaper.is_favorited"
+              class="h-9 rounded-lg border text-sm font-medium flex items-center justify-center gap-1.5 transition-colors active:scale-95 cursor-pointer disabled:opacity-60"
               :class="
                 wallpaper.is_favorited
                   ? 'border-amber-400/45 bg-amber-500/15 text-amber-300'
-                  : 'border-white/[0.1] bg-white/[0.03] text-[#D8DEE9] hover:bg-white/[0.07]'
+                  : 'border-white/[0.1] bg-white/[0.03] text-ink-muted hover:text-ink hover:bg-white/[0.07]'
               "
               @click="handleToggleFavorite"
             >
               <Bookmark
-                class="h-4 w-4"
+                class="h-3.5 w-3.5"
                 :class="wallpaper.is_favorited ? 'fill-amber-400 text-amber-400' : ''"
               />
               <span>{{ wallpaper.is_favorited ? '已收藏' : '收藏' }}</span>
@@ -415,8 +417,8 @@ onMounted(() => void loadDetail())
           </div>
         </div>
 
-        <!-- 作者信息卡 -->
-        <div class="rounded-2xl border border-white/[0.08] bg-[#12151B] p-5">
+        <!-- 2. 创作者信息 -->
+        <div class="p-5">
           <div class="flex items-center justify-between gap-3">
             <RouterLink
               :to="`/users/${wallpaper.author.id}`"
@@ -429,10 +431,10 @@ onMounted(() => void loadDetail())
                 ring
               />
               <div class="min-w-0">
-                <p class="truncate text-sm font-semibold text-[#F3F5F8] group-hover:text-sky-300 transition">
+                <p class="truncate text-sm font-semibold text-ink group-hover:text-white transition-colors">
                   {{ wallpaper.author.nickname }}
                 </p>
-                <p class="truncate text-xs text-[#647082]">
+                <p class="truncate text-xs text-ink-subtle">
                   @{{ wallpaper.author.username }}
                   <template v-if="authorProfile">
                     · {{ formatCount(authorProfile.follower_count) }} 粉丝
@@ -452,70 +454,50 @@ onMounted(() => void loadDetail())
 
           <p
             v-if="authorProfile?.bio"
-            class="mt-3 text-xs leading-relaxed text-[#9AA4B2] line-clamp-2"
+            class="mt-3 text-xs leading-relaxed text-ink-muted line-clamp-2"
           >
             {{ authorProfile.bio }}
           </p>
         </div>
 
-        <!-- 规格与参数 -->
-        <div class="rounded-2xl border border-white/[0.08] bg-[#12151B] p-5 space-y-4">
-          <h2 class="text-xs font-medium uppercase tracking-wider text-[#647082]">图片规格</h2>
-          <div class="grid grid-cols-2 gap-3 text-xs">
-            <div class="rounded-xl bg-[#0B0D10]/80 border border-white/[0.05] p-3">
-              <div class="flex items-center gap-1.5 text-[#647082]">
-                <Monitor class="h-3.5 w-3.5" />
-                <span>分辨率</span>
-              </div>
-              <p class="mt-1.5 font-semibold tabular-nums text-[#E5E9F0]">{{ resolutionText }}</p>
+        <!-- 3. 紧凑 EXIF 规格参数与标签 -->
+        <div class="p-5 space-y-4">
+          <dl class="divide-y divide-white/[0.05] text-xs">
+            <div class="flex items-center justify-between py-2 first:pt-0">
+              <dt class="text-ink-subtle">分辨率</dt>
+              <dd class="font-medium tabular-nums text-ink">{{ resolutionText }}</dd>
             </div>
-
-            <div class="rounded-xl bg-[#0B0D10]/80 border border-white/[0.05] p-3">
-              <div class="flex items-center gap-1.5 text-[#647082]">
-                <FileImage class="h-3.5 w-3.5" />
-                <span>画幅 / 格式</span>
-              </div>
-              <p class="mt-1.5 font-semibold text-[#E5E9F0]">
+            <div class="flex items-center justify-between py-2">
+              <dt class="text-ink-subtle">画幅与格式</dt>
+              <dd class="font-medium text-ink">
                 {{ formatOrientation(wallpaper.orientation) }} · {{ formatMimeLabel(wallpaper.mime) }}
-              </p>
+              </dd>
             </div>
-
-            <div class="rounded-xl bg-[#0B0D10]/80 border border-white/[0.05] p-3">
-              <div class="flex items-center gap-1.5 text-[#647082]">
-                <HardDrive class="h-3.5 w-3.5" />
-                <span>文件体积</span>
-              </div>
-              <p class="mt-1.5 font-semibold tabular-nums text-[#E5E9F0]">
-                {{ formatBytes(wallpaper.size_bytes) }}
-              </p>
+            <div class="flex items-center justify-between py-2">
+              <dt class="text-ink-subtle">文件体积</dt>
+              <dd class="font-medium tabular-nums text-ink">{{ formatBytes(wallpaper.size_bytes) }}</dd>
             </div>
-
-            <div class="rounded-xl bg-[#0B0D10]/80 border border-white/[0.05] p-3">
-              <div class="flex items-center gap-1.5 text-[#647082]">
-                <FolderOpen class="h-3.5 w-3.5" />
-                <span>所属分类</span>
-              </div>
-              <RouterLink
-                :to="{ path: '/', query: { category_id: wallpaper.category.id } }"
-                class="mt-1.5 inline-block font-semibold text-sky-400 hover:text-sky-300 transition"
-              >
-                {{ wallpaper.category.name }}
-              </RouterLink>
+            <div class="flex items-center justify-between py-2 last:pb-0">
+              <dt class="text-ink-subtle">所属分类</dt>
+              <dd>
+                <RouterLink
+                  :to="{ path: '/', query: { category_id: wallpaper.category.id } }"
+                  class="font-medium text-ink underline underline-offset-4 decoration-white/30 hover:decoration-white transition-colors"
+                >
+                  {{ wallpaper.category.name }}
+                </RouterLink>
+              </dd>
             </div>
-          </div>
+          </dl>
 
           <!-- 标签列表 -->
-          <div v-if="wallpaper.tags.length > 0" class="pt-1">
-            <div class="flex items-center gap-1.5 text-xs text-[#647082] mb-2.5">
-              <Tag class="h-3.5 w-3.5" />
-              <span>关联标签</span>
-            </div>
+          <div v-if="wallpaper.tags.length > 0" class="pt-2 border-t border-white/[0.05]">
             <div class="flex flex-wrap gap-1.5">
               <RouterLink
                 v-for="tag in wallpaper.tags"
                 :key="tag.id"
                 :to="{ path: '/', query: { tag_id: tag.id } }"
-                class="rounded-lg border border-white/[0.08] bg-white/[0.04] px-2.5 py-1 text-xs text-[#CBD5E1] hover:border-sky-400/40 hover:text-sky-300 transition"
+                class="rounded-md border border-white/[0.08] bg-canvas px-2.5 py-1 text-xs text-ink-muted hover:border-white/25 hover:text-ink transition-colors"
               >
                 #{{ tag.name }}
               </RouterLink>

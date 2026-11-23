@@ -44,19 +44,30 @@ const aspectRatioStyle = computed(() => {
 
 const rankBadgeClass = computed(() => {
   if (props.rank === 1) {
-    return 'bg-amber-400/95 text-[#0B0D10] font-bold shadow-lg shadow-amber-500/20'
+    return 'bg-amber-400 text-canvas font-bold'
   }
   if (props.rank === 2) {
-    return 'bg-slate-200/95 text-[#0B0D10] font-bold'
+    return 'bg-zinc-200 text-canvas font-bold'
   }
   if (props.rank === 3) {
-    return 'bg-orange-400/90 text-[#0B0D10] font-bold'
+    return 'bg-orange-400 text-canvas font-bold'
   }
-  return 'bg-black/60 text-[#F3F5F8] border border-white/15 backdrop-blur-md font-semibold'
+  return 'bg-black/75 text-ink border border-white/15 font-semibold'
 })
 
-function openDetail(): void {
-  void router.push(`/wallpapers/${props.item.id}`)
+function inferFileExt(url: string, mimeOrFormat?: string): string {
+  const hint = (mimeOrFormat || '').toLowerCase()
+  if (hint.includes('png')) return 'png'
+  if (hint.includes('jpeg') || hint.includes('jpg')) return 'jpg'
+  if (hint.includes('webp')) return 'webp'
+  if (url.startsWith('data:image/svg')) return 'svg'
+  if (url.startsWith('data:image/png')) return 'png'
+  if (url.startsWith('data:image/jpeg')) return 'jpg'
+  const clean = url.split('?')[0].toLowerCase()
+  if (clean.endsWith('.png')) return 'png'
+  if (clean.endsWith('.jpg') || clean.endsWith('.jpeg')) return 'jpg'
+  if (clean.endsWith('.webp')) return 'webp'
+  return 'jpg'
 }
 
 function openAuthor(): void {
@@ -146,17 +157,19 @@ async function handleToggleFavorite(): Promise<void> {
 
 async function handleQuickDownload(): Promise<void> {
   let downloadUrl = props.item.thumb_url
+  let formatHint = ''
   if (!USE_MOCK) {
     try {
       const detail = await wallpaperService.getWallpaperDetail(props.item.id)
       downloadUrl = detail.raw_url
+      formatHint = detail.mime || ''
     } catch (err) {
       toast.error(getFriendlyErrorMessage(err))
       return
     }
   }
 
-  const ext = downloadUrl.startsWith('data:image/svg') ? 'svg' : 'webp'
+  const ext = inferFileExt(downloadUrl, formatHint)
   const link = document.createElement('a')
   link.href = downloadUrl
   link.download = `${props.item.title || 'wallpaper'}-${props.item.width}x${props.item.height}.${ext}`
@@ -176,53 +189,60 @@ async function handleQuickDownload(): Promise<void> {
 
 <template>
   <article
-    class="group relative overflow-hidden rounded-xl bg-[#141820] border border-white/[0.06] hover:border-white/[0.16] transition-all duration-300 cursor-pointer"
+    class="group relative overflow-hidden rounded-lg bg-surface border border-white/[0.06] hover:border-white/[0.18] transition-colors duration-200"
     :style="aspectRatioStyle"
-    @click="openDetail"
   >
     <!-- 骨架占位底 -->
     <div v-if="!imgLoaded" class="absolute inset-0 skeleton-shimmer" />
 
-    <!-- 壁纸缩略图 -->
-    <img
-      :src="item.thumb_url"
-      :alt="item.title"
-      loading="lazy"
-      decoding="async"
-      class="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
-      :class="imgLoaded ? 'opacity-100' : 'opacity-0'"
-      @load="imgLoaded = true"
-    />
+    <!-- 语义化整卡主跳转链接（键盘可达） -->
+    <RouterLink
+      :to="`/wallpapers/${item.id}`"
+      :aria-label="`查看壁纸：${item.title}`"
+      class="absolute inset-0 z-10 block focus-visible:outline-2 focus-visible:outline-offset-[-2px]"
+    >
+      <img
+        :src="item.thumb_url"
+        :alt="item.title"
+        loading="lazy"
+        decoding="async"
+        class="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.025]"
+        :class="imgLoaded ? 'opacity-100' : 'opacity-0'"
+        @load="imgLoaded = true"
+      />
+    </RouterLink>
 
     <!-- 左上角克制角标：热门排位 + 4K 徽标 -->
-    <div class="pointer-events-none absolute top-2.5 left-2.5 z-10 flex items-center gap-1.5">
+    <div class="pointer-events-none absolute top-2 left-2 z-20 flex items-center gap-1.5">
       <span
         v-if="rank !== undefined"
-        class="inline-flex h-6 min-w-6 items-center justify-center rounded-md px-1.5 text-[11px] tabular-nums tracking-tight"
+        class="inline-flex h-5.5 min-w-5.5 items-center justify-center rounded px-1.5 text-[11px] tabular-nums tracking-tight"
         :class="rankBadgeClass"
       >
         #{{ rank }}
       </span>
       <span
         v-if="item.is_4k"
-        class="inline-flex h-6 items-center rounded-md border border-amber-300/35 bg-black/55 px-1.5 text-[10px] font-semibold tracking-wider text-amber-300 backdrop-blur-md"
+        class="inline-flex h-5.5 items-center rounded bg-black/75 border border-white/15 px-1.5 text-[10px] font-semibold tracking-wider text-amber-300"
       >
         4K
       </span>
     </div>
 
-    <!-- 右上角悬浮快捷互动按钮 -->
+    <!-- 右上角悬浮快捷互动按钮（仅桌面 hover / 键盘 focus 显示，移动端不遮挡画面） -->
     <div
-      class="absolute top-2.5 right-2.5 z-10 flex items-center gap-1.5 opacity-100 sm:opacity-0 sm:translate-y-1 sm:group-hover:opacity-100 sm:group-hover:translate-y-0 transition-all duration-200"
+      class="hidden sm:flex absolute top-2 right-2 z-20 items-center gap-1.5 opacity-0 translate-y-0.5 group-hover:opacity-100 group-hover:translate-y-0 group-focus-within:opacity-100 group-focus-within:translate-y-0 transition-[opacity,transform] duration-200"
     >
       <button
         type="button"
+        :aria-label="item.is_liked ? '取消点赞' : '点赞'"
+        :aria-pressed="item.is_liked"
         :title="item.is_liked ? '取消点赞' : '点赞'"
-        class="flex h-8 w-8 items-center justify-center rounded-lg border backdrop-blur-md transition active:scale-90 cursor-pointer"
+        class="flex h-8 w-8 items-center justify-center rounded-md border transition-colors active:scale-95 cursor-pointer"
         :class="
           item.is_liked
-            ? 'border-rose-400/50 bg-rose-500/25 text-rose-300'
-            : 'border-white/15 bg-black/55 text-white/90 hover:bg-black/75'
+            ? 'border-rose-400/50 bg-rose-950/85 text-rose-300'
+            : 'border-white/15 bg-black/75 text-white/90 hover:bg-black/90'
         "
         @click.stop="handleToggleLike"
       >
@@ -231,12 +251,14 @@ async function handleQuickDownload(): Promise<void> {
 
       <button
         type="button"
+        :aria-label="item.is_favorited ? '取消收藏' : '收藏'"
+        :aria-pressed="item.is_favorited"
         :title="item.is_favorited ? '取消收藏' : '收藏'"
-        class="flex h-8 w-8 items-center justify-center rounded-lg border backdrop-blur-md transition active:scale-90 cursor-pointer"
+        class="flex h-8 w-8 items-center justify-center rounded-md border transition-colors active:scale-95 cursor-pointer"
         :class="
           item.is_favorited
-            ? 'border-amber-400/50 bg-amber-500/25 text-amber-300'
-            : 'border-white/15 bg-black/55 text-white/90 hover:bg-black/75'
+            ? 'border-amber-400/50 bg-amber-950/85 text-amber-300'
+            : 'border-white/15 bg-black/75 text-white/90 hover:bg-black/90'
         "
         @click.stop="handleToggleFavorite"
       >
@@ -248,25 +270,26 @@ async function handleQuickDownload(): Promise<void> {
 
       <button
         type="button"
+        aria-label="快捷下载"
         title="快捷下载"
-        class="flex h-8 w-8 items-center justify-center rounded-lg border border-white/15 bg-black/55 text-white/90 hover:bg-black/75 backdrop-blur-md transition active:scale-90 cursor-pointer"
+        class="flex h-8 w-8 items-center justify-center rounded-md border border-white/15 bg-black/75 text-white/90 hover:bg-black/90 transition-colors active:scale-95 cursor-pointer"
         @click.stop="handleQuickDownload"
       >
         <Download class="h-3.5 w-3.5" />
       </button>
     </div>
 
-    <!-- 底部悬浮信息层 -->
+    <!-- 底部悬浮信息层（桌面 hover / focus 浮现，移动端留白给画作） -->
     <div
-      class="absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-black/88 via-black/48 to-transparent px-3 pt-10 pb-3 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity duration-200"
+      class="pointer-events-none hidden sm:block absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-black/85 via-black/40 to-transparent px-3 pt-10 pb-2.5 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-200"
     >
-      <h3 class="truncate text-sm font-medium text-white drop-shadow-sm">
+      <h3 class="truncate text-sm font-medium text-white">
         {{ item.title }}
       </h3>
-      <div class="mt-2 flex items-center justify-between gap-2">
+      <div class="mt-1.5 flex items-center justify-between gap-2">
         <button
           type="button"
-          class="flex min-w-0 items-center gap-1.5 text-left hover:opacity-90 transition cursor-pointer"
+          class="pointer-events-auto flex min-w-0 items-center gap-1.5 text-left hover:opacity-90 transition-opacity cursor-pointer"
           @click.stop="openAuthor"
         >
           <UserAvatar :src="item.author.avatar_url" :name="item.author.nickname" size="xs" />

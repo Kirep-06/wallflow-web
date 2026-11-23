@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref, watch } from 'vue'
-import { Download, Maximize2, Minimize2, X } from 'lucide-vue-next'
+import { Download, Eye, EyeOff, Maximize2, Minimize2, X } from 'lucide-vue-next'
 
 const props = defineProps<{
   open: boolean
@@ -15,18 +15,84 @@ const emit = defineEmits<{
 }>()
 
 const zoomActual = ref(false)
+const chromeHidden = ref(false)
+const panX = ref(0)
+const panY = ref(0)
+const dragging = ref(false)
+const movedDuringDrag = ref(false)
+
+let dragStartX = 0
+let dragStartY = 0
+let originPanX = 0
+let originPanY = 0
+
+function resetView(): void {
+  zoomActual.value = false
+  chromeHidden.value = false
+  panX.value = 0
+  panY.value = 0
+  dragging.value = false
+}
+
+function toggleZoom(): void {
+  zoomActual.value = !zoomActual.value
+  panX.value = 0
+  panY.value = 0
+}
+
+function handlePointerDown(e: PointerEvent): void {
+  if (!zoomActual.value) return
+  dragging.value = true
+  movedDuringDrag.value = false
+  dragStartX = e.clientX
+  dragStartY = e.clientY
+  originPanX = panX.value
+  originPanY = panY.value
+  ;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
+}
+
+function handlePointerMove(e: PointerEvent): void {
+  if (!dragging.value) return
+  const dx = e.clientX - dragStartX
+  const dy = e.clientY - dragStartY
+  if (Math.abs(dx) > 4 || Math.abs(dy) > 4) {
+    movedDuringDrag.value = true
+  }
+  panX.value = originPanX + dx
+  panY.value = originPanY + dy
+}
+
+function handlePointerUp(e: PointerEvent): void {
+  if (!dragging.value) return
+  dragging.value = false
+  const el = e.currentTarget as HTMLElement
+  if (el.hasPointerCapture(e.pointerId)) {
+    el.releasePointerCapture(e.pointerId)
+  }
+}
+
+function handleImageClick(): void {
+  if (movedDuringDrag.value) {
+    movedDuringDrag.value = false
+    return
+  }
+  toggleZoom()
+}
 
 watch(
   () => props.open,
   (val) => {
-    if (!val) zoomActual.value = false
+    if (!val) resetView()
     document.body.style.overflow = val ? 'hidden' : ''
   },
 )
 
 function onKeyDown(e: KeyboardEvent): void {
-  if (e.key === 'Escape' && props.open) {
+  if (!props.open) return
+  if (e.key === 'Escape') {
     emit('close')
+  } else if (e.key === 'h' || e.key === 'H') {
+    chromeHidden.value = !chromeHidden.value
   }
 }
 
@@ -49,37 +115,57 @@ onUnmounted(() => {
     >
       <div
         v-if="open"
-        class="fixed inset-0 z-50 flex flex-col bg-[#05070A]/96 backdrop-blur-xl"
+        role="dialog"
+        aria-modal="true"
+        :aria-label="`全屏检视：${title}`"
+        class="fixed inset-0 z-50 flex flex-col bg-[#050506]"
         @click.self="emit('close')"
       >
-        <!-- 顶栏 -->
-        <div class="flex h-14 shrink-0 items-center justify-between px-4 sm:px-6 border-b border-white/[0.06]">
+        <!-- 顶栏（纯净模式下隐藏） -->
+        <div
+          v-if="!chromeHidden"
+          class="flex h-14 shrink-0 items-center justify-between gap-3 px-4 sm:px-6 border-b border-white/[0.07] bg-[#09090B]/95"
+        >
           <div class="min-w-0">
-            <p class="truncate text-sm font-medium text-[#F3F5F8]">{{ title }}</p>
-            <p class="text-xs tabular-nums text-[#647082]">{{ resolution }}</p>
+            <p class="truncate text-sm font-medium text-ink">{{ title }}</p>
+            <p class="text-xs tabular-nums text-ink-subtle">
+              {{ resolution }}
+              <span v-if="zoomActual" class="ml-1.5 text-ink-muted">· 100% 原图（可拖拽平移）</span>
+            </p>
           </div>
-          <div class="flex items-center gap-2">
+          <div class="flex shrink-0 items-center gap-1.5 sm:gap-2">
             <button
               type="button"
-              class="inline-flex h-8 items-center gap-1.5 rounded-lg border border-white/[0.1] bg-white/[0.05] px-3 text-xs text-[#D8DEE9] hover:bg-white/[0.1] transition cursor-pointer"
-              @click="zoomActual = !zoomActual"
+              :title="zoomActual ? '适应屏幕' : '查看 1:1 原始像素'"
+              class="inline-flex h-8 items-center gap-1.5 rounded-md border border-white/[0.12] bg-white/[0.04] px-2.5 sm:px-3 text-xs text-ink hover:bg-white/[0.1] transition-colors cursor-pointer"
+              @click="toggleZoom"
             >
               <Minimize2 v-if="zoomActual" class="h-3.5 w-3.5" />
               <Maximize2 v-else class="h-3.5 w-3.5" />
-              <span>{{ zoomActual ? '适应屏幕' : '放大查看' }}</span>
+              <span class="hidden sm:inline">{{ zoomActual ? '适应屏幕' : '1:1 原图' }}</span>
             </button>
             <button
               type="button"
-              class="inline-flex h-8 items-center gap-1.5 rounded-lg bg-sky-400 px-3 text-xs font-medium text-[#0B0D10] hover:bg-sky-300 transition cursor-pointer"
+              title="隐藏顶栏进入纯净黑屏（快捷键 H）"
+              aria-label="纯净黑屏模式"
+              class="inline-flex h-8 items-center gap-1.5 rounded-md border border-white/[0.12] bg-white/[0.04] px-2.5 text-xs text-ink-muted hover:text-ink hover:bg-white/[0.1] transition-colors cursor-pointer"
+              @click="chromeHidden = true"
+            >
+              <EyeOff class="h-3.5 w-3.5" />
+              <span class="hidden md:inline">纯净</span>
+            </button>
+            <button
+              type="button"
+              class="inline-flex h-8 items-center gap-1.5 rounded-md bg-ink px-2.5 sm:px-3 text-xs font-medium text-canvas hover:bg-white transition-colors cursor-pointer"
               @click="emit('download')"
             >
               <Download class="h-3.5 w-3.5" />
-              <span>下载原图</span>
+              <span class="hidden sm:inline">下载原图</span>
             </button>
             <button
               type="button"
               aria-label="关闭灯箱"
-              class="flex h-8 w-8 items-center justify-center rounded-lg border border-white/[0.1] bg-white/[0.05] text-[#D8DEE9] hover:bg-white/[0.12] transition cursor-pointer"
+              class="flex h-8 w-8 items-center justify-center rounded-md border border-white/[0.12] bg-white/[0.04] text-ink hover:bg-white/[0.12] transition-colors cursor-pointer"
               @click="emit('close')"
             >
               <X class="h-4 w-4" />
@@ -87,21 +173,49 @@ onUnmounted(() => {
           </div>
         </div>
 
-        <!-- 大图画布 -->
+        <!-- 纯净模式浮动恢复按钮 -->
+        <button
+          v-else
+          type="button"
+          aria-label="显示工具栏"
+          title="显示工具栏（快捷键 H）"
+          class="fixed top-4 right-4 z-50 inline-flex h-8 items-center gap-1.5 rounded-md border border-white/15 bg-black/75 px-3 text-xs text-ink-muted hover:text-ink transition-colors cursor-pointer"
+          @click="chromeHidden = false"
+        >
+          <Eye class="h-3.5 w-3.5" />
+          <span>显示工具栏</span>
+        </button>
+
+        <!-- 大图画布（1:1 真实像素 + 指针拖拽平移） -->
         <div
-          class="flex-1 overflow-auto flex items-center justify-center p-4 sm:p-8"
+          class="flex-1 overflow-hidden flex items-center justify-center select-none"
+          :class="[
+            chromeHidden ? 'p-0' : 'p-4 sm:p-8',
+            zoomActual ? (dragging ? 'cursor-grabbing' : 'cursor-grab') : '',
+          ]"
+          :style="zoomActual ? { touchAction: 'none' } : undefined"
           @click.self="emit('close')"
+          @pointerdown="handlePointerDown"
+          @pointermove="handlePointerMove"
+          @pointerup="handlePointerUp"
+          @pointercancel="handlePointerUp"
         >
           <img
             :src="src"
             :alt="title"
-            class="rounded-lg shadow-2xl transition-all duration-200 select-none"
+            draggable="false"
+            class="select-none"
             :class="
               zoomActual
-                ? 'max-w-none w-[140%] sm:w-[125%] cursor-zoom-out'
-                : 'max-h-full max-w-full object-contain cursor-zoom-in'
+                ? 'max-w-none max-h-none w-auto h-auto'
+                : 'max-h-full max-w-full object-contain rounded cursor-zoom-in'
             "
-            @click="zoomActual = !zoomActual"
+            :style="
+              zoomActual
+                ? { transform: `translate3d(${panX}px, ${panY}px, 0)` }
+                : undefined
+            "
+            @click="handleImageClick"
           />
         </div>
       </div>

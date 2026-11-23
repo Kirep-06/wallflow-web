@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { Hash, RotateCcw, Sparkles } from 'lucide-vue-next'
+import { Hash, SlidersHorizontal, X } from 'lucide-vue-next'
 import { ApiError, ErrorCode, getFriendlyErrorMessage } from '@/api/errors'
 import EmptyState from '@/components/common/EmptyState.vue'
 import WallpaperGrid from '@/components/wallpaper/WallpaperGrid.vue'
@@ -26,6 +26,7 @@ const loadingMore = ref(false)
 /** 单维互斥筛选状态：categoryId 与 tagId 最多仅一个非空 */
 const activeCategoryId = ref('')
 const activeTagId = ref('')
+const tagsPanelOpen = ref(false)
 
 const activeCategoryName = computed(
   () => feedStore.categories.find((c) => c.id === activeCategoryId.value)?.name ?? '',
@@ -91,7 +92,7 @@ async function handleLoadMore(): Promise<void> {
     hasMore.value = page.has_more
   } catch (err) {
     if (err instanceof ApiError && err.code === ErrorCode.INVALID_CURSOR) {
-      toast.warning('分页游标已失效，正在为您重新加载')
+      toast.warning('列表已更新，正在为您重新加载')
       void fetchFirstPage()
       return
     }
@@ -145,82 +146,91 @@ onMounted(async () => {
 </script>
 
 <template>
-  <section class="gallery-container py-6 sm:py-8">
-    <!-- 顶部极简标题与筛选胶囊 -->
-    <div class="space-y-4 mb-6 sm:mb-7">
-      <div class="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <div class="flex items-center gap-2">
-            <Sparkles class="h-4 w-4 text-sky-400" />
-            <h1 class="text-xl sm:text-2xl font-semibold tracking-tight text-[#F3F5F8]">
-              发现精选壁纸
-            </h1>
-          </div>
-          <p class="mt-1 text-xs sm:text-sm text-[#9AA4B2]">
-            汇集 4K 超清横屏、竖屏与带鱼屏原图，探索创作者最新灵感
-          </p>
+  <section class="gallery-container py-4 sm:py-5">
+    <h1 class="sr-only">发现精选壁纸</h1>
+
+    <!-- 单行紧凑画廊筛选条 -->
+    <div class="mb-5 space-y-2.5">
+      <div class="flex items-center justify-between gap-3 border-b border-white/[0.06] pb-3">
+        <!-- 分类横向流 -->
+        <div class="flex items-center gap-1 overflow-x-auto no-scrollbar min-w-0">
+          <button
+            type="button"
+            class="shrink-0 h-8 rounded-md px-3 text-sm font-medium transition-colors cursor-pointer"
+            :class="
+              !activeCategoryId && !activeTagId
+                ? 'bg-ink text-canvas'
+                : 'text-ink-muted hover:text-ink hover:bg-white/[0.05]'
+            "
+            @click="selectCategory('')"
+          >
+            全部
+          </button>
+          <button
+            v-for="cat in feedStore.categories"
+            :key="cat.id"
+            type="button"
+            class="shrink-0 h-8 rounded-md px-3 text-sm font-medium transition-colors cursor-pointer"
+            :class="
+              activeCategoryId === cat.id
+                ? 'bg-ink text-canvas'
+                : 'text-ink-muted hover:text-ink hover:bg-white/[0.05]'
+            "
+            @click="selectCategory(cat.id)"
+          >
+            {{ cat.name }}
+          </button>
         </div>
 
-        <button
-          v-if="hasActiveFilter"
-          type="button"
-          class="inline-flex items-center gap-1.5 h-8 rounded-full border border-sky-400/30 bg-sky-400/10 px-3 text-xs font-medium text-sky-300 hover:bg-sky-400/15 transition cursor-pointer"
-          @click="resetFilters"
-        >
-          <RotateCcw class="h-3.5 w-3.5" />
-          <span>
-            重置筛选
-            <template v-if="activeCategoryName">（{{ activeCategoryName }}）</template>
-            <template v-else-if="activeTagName">（#{{ activeTagName }}）</template>
-          </span>
-        </button>
+        <!-- 右侧：标签筛选开关与当前筛选状态 -->
+        <div class="flex shrink-0 items-center gap-1.5">
+          <button
+            v-if="hasActiveFilter"
+            type="button"
+            class="inline-flex items-center gap-1 h-8 rounded-md border border-white/[0.12] bg-white/[0.06] px-2.5 text-xs font-medium text-ink hover:bg-white/[0.1] transition-colors cursor-pointer"
+            @click="resetFilters"
+          >
+            <span class="max-w-[96px] truncate">
+              {{ activeTagName ? `#${activeTagName}` : activeCategoryName }}
+            </span>
+            <X class="h-3.5 w-3.5 text-ink-muted" />
+          </button>
+
+          <button
+            type="button"
+            :aria-expanded="tagsPanelOpen"
+            class="inline-flex items-center gap-1.5 h-8 rounded-md border px-2.5 text-xs font-medium transition-colors cursor-pointer"
+            :class="
+              tagsPanelOpen || activeTagId
+                ? 'border-white/25 bg-white/[0.09] text-ink'
+                : 'border-white/[0.08] bg-white/[0.03] text-ink-muted hover:text-ink hover:border-white/20'
+            "
+            @click="tagsPanelOpen = !tagsPanelOpen"
+          >
+            <SlidersHorizontal class="h-3.5 w-3.5" />
+            <span>标签</span>
+          </button>
+        </div>
       </div>
 
-      <!-- 10 个预置分类胶囊栏 -->
-      <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
-        <button
-          type="button"
-          class="shrink-0 h-9 rounded-full px-4 text-sm font-medium transition-all cursor-pointer"
-          :class="
-            !activeCategoryId && !activeTagId
-              ? 'bg-[#F3F5F8] text-[#0B0D10] shadow-sm'
-              : 'bg-white/[0.04] text-[#9AA4B2] border border-white/[0.07] hover:bg-white/[0.08] hover:text-white'
-          "
-          @click="selectCategory('')"
-        >
-          全部
-        </button>
-        <button
-          v-for="cat in feedStore.categories"
-          :key="cat.id"
-          type="button"
-          class="shrink-0 h-9 rounded-full px-4 text-sm font-medium transition-all cursor-pointer"
-          :class="
-            activeCategoryId === cat.id
-              ? 'bg-[#F3F5F8] text-[#0B0D10] shadow-sm'
-              : 'bg-white/[0.04] text-[#9AA4B2] border border-white/[0.07] hover:bg-white/[0.08] hover:text-white'
-          "
-          @click="selectCategory(cat.id)"
-        >
-          {{ cat.name }}
-        </button>
-      </div>
-
-      <!-- 热门标签单维互斥筛选栏 -->
-      <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-        <span class="shrink-0 inline-flex items-center gap-1 text-xs text-[#647082] mr-1">
+      <!-- 渐进展开：热门标签条 -->
+      <div
+        v-if="tagsPanelOpen || activeTagId"
+        class="flex flex-wrap items-center gap-1.5 pt-0.5"
+      >
+        <span class="inline-flex items-center gap-1 text-xs text-ink-subtle mr-1">
           <Hash class="h-3.5 w-3.5" />
-          <span>热门标签</span>
+          <span>按标签筛选（单选）</span>
         </span>
         <button
           v-for="tag in feedStore.hotTags"
           :key="tag.id"
           type="button"
-          class="shrink-0 h-7 rounded-lg px-2.5 text-xs font-medium transition-all cursor-pointer"
+          class="h-7 rounded-md px-2.5 text-xs font-medium transition-colors cursor-pointer"
           :class="
             activeTagId === tag.id
-              ? 'bg-sky-400/18 text-sky-300 border border-sky-400/45'
-              : 'bg-[#12151B] text-[#8A95A5] border border-white/[0.06] hover:border-white/[0.15] hover:text-[#E5E9F0]'
+              ? 'bg-ink text-canvas'
+              : 'bg-surface text-ink-muted border border-white/[0.07] hover:border-white/20 hover:text-ink'
           "
           @click="selectTag(tag.id)"
         >
@@ -233,12 +243,12 @@ onMounted(async () => {
     <EmptyState
       v-if="!loading && items.length === 0"
       title="当前筛选下暂无壁纸"
-      description="换一个分类或标签试试，或者重置筛选浏览全站最新高清壁纸。"
+      description="换一个分类或标签试试，或者查看全站全部壁纸。"
     >
       <template #action>
         <button
           type="button"
-          class="h-9 rounded-full bg-[#F3F5F8] px-5 text-sm font-medium text-[#0B0D10] hover:bg-white transition cursor-pointer"
+          class="h-9 rounded-md bg-ink px-5 text-sm font-medium text-canvas hover:bg-white transition-colors cursor-pointer"
           @click="resetFilters"
         >
           查看全部壁纸
