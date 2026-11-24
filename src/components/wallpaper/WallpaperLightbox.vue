@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, ref, watch } from 'vue'
+import { nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { ChevronLeft, ChevronRight, Download, Eye, EyeOff, Maximize2, Minimize2, X } from 'lucide-vue-next'
 
 const props = defineProps<{
@@ -18,6 +18,7 @@ const emit = defineEmits<{
   next: []
 }>()
 
+const dialogRef = ref<HTMLElement | null>(null)
 const zoomActual = ref(false)
 const chromeHidden = ref(false)
 const panX = ref(0)
@@ -25,6 +26,7 @@ const panY = ref(0)
 const dragging = ref(false)
 const movedDuringDrag = ref(false)
 
+let previousActiveElement: HTMLElement | null = null
 let dragStartX = 0
 let dragStartY = 0
 let originPanX = 0
@@ -85,29 +87,60 @@ function handleImageClick(): void {
 
 watch(
   () => props.open,
-  (val) => {
-    if (!val) resetView()
-    document.body.style.overflow = val ? 'hidden' : ''
+  async (val) => {
+    if (val) {
+      previousActiveElement = document.activeElement instanceof HTMLElement ? document.activeElement : null
+      document.body.style.overflow = 'hidden'
+      await nextTick()
+      dialogRef.value?.focus()
+    } else {
+      resetView()
+      document.body.style.overflow = ''
+      previousActiveElement?.focus?.()
+      previousActiveElement = null
+    }
+  },
+  { immediate: true },
+)
+
+watch(
+  () => [props.src, props.currentIndex],
+  () => {
+    zoomActual.value = false
+    panX.value = 0
+    panY.value = 0
+    dragging.value = false
   },
 )
+
+function closeLightbox(): void {
+  resetView()
+  emit('close')
+}
 
 function onKeyDown(e: KeyboardEvent): void {
   if (!props.open) return
   if (e.key === 'Escape') {
-    emit('close')
+    e.preventDefault()
+    e.stopPropagation()
+    closeLightbox()
   } else if (e.key === 'h' || e.key === 'H') {
+    e.preventDefault()
     chromeHidden.value = !chromeHidden.value
   } else if (e.key === 'ArrowLeft' && (props.total ?? 1) > 1) {
+    e.preventDefault()
     emit('prev')
   } else if (e.key === 'ArrowRight' && (props.total ?? 1) > 1) {
+    e.preventDefault()
     emit('next')
   }
 }
 
-onMounted(() => window.addEventListener('keydown', onKeyDown))
+onMounted(() => document.addEventListener('keydown', onKeyDown, true))
 onUnmounted(() => {
-  window.removeEventListener('keydown', onKeyDown)
+  document.removeEventListener('keydown', onKeyDown, true)
   document.body.style.overflow = ''
+  previousActiveElement?.focus?.()
 })
 </script>
 
@@ -123,11 +156,13 @@ onUnmounted(() => {
     >
       <div
         v-if="open"
+        ref="dialogRef"
+        tabindex="-1"
         role="dialog"
         aria-modal="true"
         :aria-label="`全屏检视：${title}`"
-        class="fixed inset-0 z-50 flex flex-col bg-[#050506]"
-        @click.self="emit('close')"
+        class="fixed inset-0 z-50 flex flex-col bg-[#050506] outline-none"
+        @click.self="closeLightbox"
       >
         <!-- 顶栏（纯净模式下隐藏） -->
         <div
@@ -141,7 +176,8 @@ onUnmounted(() => {
                 {{ (currentIndex ?? 0) + 1 }} / {{ total }}
               </span>
               {{ resolution }}
-              <span v-if="zoomActual" class="ml-1.5 text-ink-muted">· 100% 原图（可拖拽平移）</span>
+              <span v-if="zoomActual" class="ml-1.5 text-ink-muted">· 100% 原图（拖拽平移 · Esc 退出）</span>
+              <span v-else class="hidden md:inline ml-2 text-ink-subtle/80">· H 纯净 · Esc 退出</span>
             </p>
           </div>
           <div class="flex shrink-0 items-center gap-1.5 sm:gap-2">
@@ -177,7 +213,7 @@ onUnmounted(() => {
               type="button"
               aria-label="关闭灯箱"
               class="flex h-8 w-8 items-center justify-center rounded-md border border-white/[0.12] bg-white/[0.04] text-ink hover:bg-white/[0.12] transition-colors cursor-pointer"
-              @click="emit('close')"
+              @click="closeLightbox"
             >
               <X class="h-4 w-4" />
             </button>

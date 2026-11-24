@@ -425,7 +425,7 @@ onMounted(() => void loadDetail())
             @click="handleDownloadRaw"
           >
             <Download class="h-4 w-4" />
-            <span>下载原图（{{ formatBytes(wallpaper.size_bytes) }}）</span>
+            <span>下载原图（{{ formatBytes(currentImage?.size_bytes || wallpaper.size_bytes) }}）</span>
           </button>
 
           <!-- 点赞与收藏双按钮 -->
@@ -529,12 +529,12 @@ onMounted(() => void loadDetail())
             <div class="flex items-center justify-between py-2">
               <dt class="text-ink-subtle">画幅与格式</dt>
               <dd class="font-medium text-ink">
-                {{ formatOrientation(wallpaper.orientation) }} · {{ formatMimeLabel(wallpaper.mime) }}
+                {{ formatOrientation(currentImage?.orientation ?? wallpaper.orientation) }} · {{ formatMimeLabel(currentImage?.mime || wallpaper.mime) }}
               </dd>
             </div>
             <div class="flex items-center justify-between py-2">
               <dt class="text-ink-subtle">文件体积</dt>
-              <dd class="font-medium tabular-nums text-ink">{{ formatBytes(wallpaper.size_bytes) }}</dd>
+              <dd class="font-medium tabular-nums text-ink">{{ formatBytes(currentImage?.size_bytes || wallpaper.size_bytes) }}</dd>
             </div>
             <div class="flex items-center justify-between py-2 last:pb-0">
               <dt class="text-ink-subtle">所属分类</dt>

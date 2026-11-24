@@ -24,7 +24,15 @@ watch(
   },
 )
 
-const showImage = computed(() => Boolean(props.src?.trim()) && !loadError.value)
+const normalizedSrc = computed(() => {
+  const raw = props.src?.trim() ?? ''
+  if (!raw) return ''
+  // 屏蔽已知失效的默认占位头像路径，直接渲染暗房首字母头像以消除 404/ORB 闪烁
+  if (/\/avatars\/default\.(png|jpe?g|webp)(\?.*)?$/i.test(raw)) return ''
+  return raw
+})
+
+const showImage = computed(() => Boolean(normalizedSrc.value) && !loadError.value)
 
 const initial = computed(() => {
   const clean = props.name.trim()
@@ -78,7 +86,7 @@ const sizeClass = computed(() => {
   >
     <img
       v-if="showImage"
-      :src="src"
+      :src="normalizedSrc"
       :alt="name"
       class="h-full w-full object-cover"
       loading="lazy"

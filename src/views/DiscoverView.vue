@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ArrowUp } from 'lucide-vue-next'
+import { ArrowUp, Hash, X } from 'lucide-vue-next'
 import { ApiError, ErrorCode, getFriendlyErrorMessage } from '@/api/errors'
 import EmptyState from '@/components/common/EmptyState.vue'
 import CommunityFeed from '@/components/wallpaper/CommunityFeed.vue'
@@ -28,6 +28,8 @@ const loadError = ref('')
 
 /** 当前选中的大分类或小分类 ID（空串表示全站全部） */
 const activeCategoryId = ref('')
+/** 当前选中的标签 ID（从详情页 #tag 跳转传入） */
+const activeTagId = ref('')
 
 const parentCategories = computed(() =>
   feedStore.categories.filter((c) => !c.parent_id || c.parent_id === '0'),
@@ -35,6 +37,10 @@ const parentCategories = computed(() =>
 
 const activeCategory = computed(
   () => feedStore.categories.find((c) => c.id === activeCategoryId.value) ?? null,
+)
+
+const activeTag = computed(
+  () => feedStore.tags.find((t) => t.id === activeTagId.value) ?? null,
 )
 
 const activeChildCount = computed(() => {
@@ -45,6 +51,8 @@ const activeChildCount = computed(() => {
 function syncFilterFromRoute(): void {
   activeCategoryId.value =
     typeof route.query.category_id === 'string' ? route.query.category_id.trim() : ''
+  activeTagId.value =
+    typeof route.query.tag_id === 'string' ? route.query.tag_id.trim() : ''
 }
 
 async function fetchFirstPage(): Promise<void> {
@@ -55,6 +63,7 @@ async function fetchFirstPage(): Promise<void> {
     const page = await wallpaperService.listWallpapers({
       limit: 16,
       category_id: activeCategoryId.value || undefined,
+      tag_id: activeTagId.value || undefined,
     })
     items.value = page.items
     nextCursor.value = page.next_cursor
@@ -76,6 +85,7 @@ async function handleLoadMore(): Promise<void> {
       cursor: nextCursor.value,
       limit: 16,
       category_id: activeCategoryId.value || undefined,
+      tag_id: activeTagId.value || undefined,
     })
     const seen = new Set(items.value.map((w) => w.id))
     for (const wp of page.items) {
@@ -99,8 +109,16 @@ async function handleLoadMore(): Promise<void> {
 }
 
 function selectCategory(id: string): void {
-  if (activeCategoryId.value === id) return
-  const query = id ? { category_id: id } : {}
+  if (activeCategoryId.value === id && !activeTagId.value) return
+  const query: Record<string, string> = {}
+  if (id) query.category_id = id
+  void router.replace({ path: '/', query })
+}
+
+function clearTagFilter(): void {
+  if (!activeTagId.value) return
+  const query: Record<string, string> = {}
+  if (activeCategoryId.value) query.category_id = activeCategoryId.value
   void router.replace({ path: '/', query })
 }
 
@@ -114,7 +132,7 @@ function scrollToTop(): void {
 }
 
 watch(
-  () => route.query.category_id,
+  () => [route.query.category_id, route.query.tag_id],
   () => {
     syncFilterFromRoute()
     void fetchFirstPage()
@@ -194,6 +212,27 @@ onMounted(async () => {
 
       <!-- 中间：纯净社区帖子流 -->
       <div class="min-w-0">
+        <!-- 标签筛选状态条 -->
+        <div
+          v-if="activeTagId"
+          class="mb-4 flex items-center justify-between gap-3 rounded-xl border border-white/[0.1] bg-surface px-4 py-2.5 text-xs"
+        >
+          <div class="flex items-center gap-2 min-w-0 text-ink">
+            <Hash class="h-3.5 w-3.5 shrink-0 text-ink-muted" />
+            <span class="truncate font-medium">
+              正在查看标签：{{ activeTag?.name ?? `标签 #${activeTagId}` }}
+            </span>
+          </div>
+          <button
+            type="button"
+            class="inline-flex shrink-0 items-center gap-1 rounded-md border border-white/[0.1] bg-white/[0.04] px-2.5 py-1 text-xs text-ink-muted hover:text-ink hover:bg-white/[0.09] transition-colors cursor-pointer"
+            @click="clearTagFilter"
+          >
+            <X class="h-3 w-3" />
+            <span>清除筛选</span>
+          </button>
+        </div>
+
         <!-- 加载失败态 -->
         <EmptyState
           v-if="!loading && loadError && items.length === 0"
