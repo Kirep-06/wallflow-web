@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref, watch } from 'vue'
-import { RefreshCw } from 'lucide-vue-next'
+import { Flame, RefreshCw } from 'lucide-vue-next'
 import { ApiError, ErrorCode, getFriendlyErrorMessage } from '@/api/errors'
 import EmptyState from '@/components/common/EmptyState.vue'
 import CommunityFeed from '@/components/wallpaper/CommunityFeed.vue'
@@ -49,7 +49,7 @@ async function fetchFirstPage(options?: { manual?: boolean; forceBump?: boolean 
     const scrolledFar = window.scrollY > 420
     feedStore.setHotFirstPage(res.page.items, res.page.next_cursor, res.page.has_more, res.etag)
     if (options?.manual) {
-      toast.success('热门榜 Top 100 已刷新')
+      toast.success('热帖已刷新')
     } else if (hasCache && scrolledFar) {
       updatedBanner.value = true
     }
@@ -119,15 +119,22 @@ onMounted(() => {
 
 <template>
   <section class="gallery-container py-5 sm:py-6 max-w-[840px] mx-auto">
-    <!-- 顶部榜单栏 -->
+    <!-- 顶部标题栏 -->
     <div class="mb-5 flex flex-wrap items-center justify-between gap-4 border-b border-white/[0.06] pb-3.5">
-      <div class="flex items-baseline gap-2.5">
-        <h1 class="text-lg sm:text-xl font-medium tracking-tight text-ink">
-          热门帖子榜
-        </h1>
-        <span class="text-xs font-normal tracking-widest uppercase text-ink-subtle tabular-nums">
-          TOP 100
+      <div class="flex items-center gap-2.5">
+        <span
+          class="flex h-7 w-7 items-center justify-center rounded-lg border border-white/[0.1] bg-white/[0.05] text-amber-300"
+        >
+          <Flame class="h-4 w-4" />
         </span>
+        <div class="flex items-baseline gap-2.5">
+          <h1 class="text-lg sm:text-xl font-semibold tracking-tight text-ink">
+            热帖
+          </h1>
+          <span class="text-xs text-ink-subtle">
+            按近期互动热度排序
+          </span>
+        </div>
       </div>
 
       <button
@@ -137,7 +144,7 @@ onMounted(() => {
         @click="handleManualRefresh"
       >
         <RefreshCw class="h-3.5 w-3.5 text-ink-muted" :class="refreshing ? 'animate-spin' : ''" />
-        <span>{{ refreshing ? '刷新中...' : '刷新榜单' }}</span>
+        <span>{{ refreshing ? '刷新中...' : '刷新' }}</span>
       </button>
     </div>
 
@@ -180,14 +187,14 @@ onMounted(() => {
       description="稍后刷新试试，或前往发现页探索更多最新壁纸。"
     />
 
-    <!-- Top 100 热门帖子流 -->
+    <!-- 热帖流 -->
     <CommunityFeed
       v-else
       :items="feedStore.hotItems"
       :loading="loading"
       :loading-more="loadingMore"
       :has-more="feedStore.hotHasMore"
-      end-text="已看完本期 Top 100 热门帖子"
+      end-text="已看完近期全部热帖"
       @load-more="handleLoadMore"
       @update-item="handleUpdateItem"
     />
