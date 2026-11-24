@@ -15,6 +15,9 @@ const topOne = computed(() => topItems.value[0] ?? null)
 const restItems = computed(() => topItems.value.slice(1))
 
 function calcHeat(item: WallpaperSummary): string {
+  if (typeof item.hot_score === 'number' && item.hot_score >= 0) {
+    return formatCount(item.hot_score)
+  }
   const score =
     item.download_count * 12 + item.like_count * 18 + item.fav_count * 15 + item.comment_count * 10 + 36
   return formatCount(score)

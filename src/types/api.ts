@@ -142,11 +142,15 @@ export interface CreateWallpaperRequest {
 export interface WallpaperSummary {
   id: string
   title: string
+  /** 帖子描述（后端列表接口补齐后自动展示） */
+  description?: string
   thumb_url: string
   width: number
   height: number
   orientation: WallpaperOrientation
   is_4k: boolean
+  view_count?: number
+  hot_score?: number
   like_count: number
   fav_count: number
   download_count: number

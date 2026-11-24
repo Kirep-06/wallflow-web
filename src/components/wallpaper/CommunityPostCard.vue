@@ -20,7 +20,6 @@ import {
   Loader2,
   Maximize2,
   MessageCircle,
-  MessageSquare,
   MoreHorizontal,
   Plus,
   Share2,
@@ -36,7 +35,7 @@ import { wallpaperService } from '@/services/wallpaper'
 import { useAuthStore } from '@/stores/auth'
 import { useFeedStore } from '@/stores/feed'
 import { useToastStore } from '@/stores/toast'
-import type { CommentItem, WallpaperSummary } from '@/types/api'
+import type { WallpaperSummary } from '@/types/api'
 import { formatCount, formatRelativeTime } from '@/utils/format'
 
 const props = defineProps<{
@@ -61,20 +60,19 @@ const downloading = ref(false)
 const commentsOpen = ref(false)
 const moreMenuOpen = ref(false)
 const moreMenuRef = ref<HTMLElement | null>(null)
-const latestComment = ref<CommentItem | null>(null)
 
 const isOwner = computed(() => authStore.user?.id === props.item.author.id)
 const authorProfile = computed(() => authorProfileCache[props.item.author.id] ?? null)
-const authorBio = computed(() => {
-  const bio = authorProfile.value?.bio?.trim()
-  return bio || '这个家伙比较懒，无个性签名~'
-})
+const postDescription = computed(() => props.item.description?.trim() ?? '')
 const resolutionText = computed(() => `${props.item.width} × ${props.item.height}`)
 
-/** 估算社区浏览热度（保持列表态即时渲染） */
-const viewsCount = computed(
-  () => props.item.download_count * 4 + props.item.like_count * 6 + props.item.comment_count * 5 + 24,
-)
+/** 优先展示后端真实浏览量，后端字段就绪前平滑降级估算 */
+const viewsCount = computed(() => {
+  if (typeof props.item.view_count === 'number' && props.item.view_count >= 0) {
+    return props.item.view_count
+  }
+  return props.item.download_count * 4 + props.item.like_count * 6 + props.item.comment_count * 5 + 24
+})
 
 /** 根据画幅比例给出克制的图片框尺寸，竖图不撑爆首屏 */
 const mediaFrameClass = computed(() => {
@@ -102,19 +100,6 @@ async function ensureAuthorProfile(authorId: string): Promise<void> {
     authorInFlight.set(authorId, pending)
   }
   await pending
-}
-
-async function fetchLatestComment(): Promise<void> {
-  if (props.item.comment_count <= 0) {
-    latestComment.value = null
-    return
-  }
-  try {
-    const page = await interactionService.listComments(props.item.id, { limit: 1 })
-    latestComment.value = page.items[0] ?? null
-  } catch {
-    latestComment.value = null
-  }
 }
 
 async function handleToggleFollow(): Promise<void> {
@@ -253,9 +238,6 @@ function handleCommentDelta(delta: number): void {
   const nextCount = Math.max(0, props.item.comment_count + delta)
   emit('updateItem', props.item.id, { comment_count: nextCount })
   feedStore.syncHotItem(props.item.id, { comment_count: nextCount })
-  if (delta > 0) {
-    void fetchLatestComment()
-  }
 }
 
 function handleDocClick(e: MouseEvent): void {
@@ -275,7 +257,6 @@ watch(
 onMounted(() => {
   document.addEventListener('click', handleDocClick)
   void ensureAuthorProfile(props.item.author.id)
-  void fetchLatestComment()
 })
 
 onUnmounted(() => {
@@ -287,31 +268,9 @@ onUnmounted(() => {
   <article
     class="rounded-2xl border border-white/[0.07] bg-surface hover:border-white/[0.12] transition-colors overflow-hidden"
   >
-    <!-- 1. 顶部最新评论动态预览条 -->
-    <button
-      v-if="latestComment"
-      type="button"
-      class="w-full px-5 py-2.5 bg-white/[0.02] border-b border-white/[0.05] flex items-center gap-2 text-xs text-left hover:bg-white/[0.04] transition-colors cursor-pointer"
-      @click="commentsOpen = !commentsOpen"
-    >
-      <MessageSquare class="h-3.5 w-3.5 text-emerald-400/80 shrink-0" />
-      <UserAvatar
-        :src="latestComment.author.avatar_url"
-        :name="latestComment.author.nickname"
-        size="xs"
-      />
-      <span class="font-medium text-ink shrink-0 max-w-[120px] truncate">
-        {{ latestComment.author.nickname }}
-      </span>
-      <span class="text-ink-subtle shrink-0">
-        {{ formatRelativeTime(latestComment.created_at) }}评论
-      </span>
-      <span class="text-ink-muted truncate"> 「{{ latestComment.content }}」 </span>
-    </button>
-
     <!-- 帖子主体内容区 -->
     <div class="p-4 sm:p-6 space-y-4">
-      <!-- 2. 作者抬头（左）+ 三联圆形互动按钮（右） -->
+      <!-- 1. 作者抬头（左）+ 三联圆形互动按钮（右） -->
       <header class="flex items-start justify-between gap-4">
         <div class="flex items-center gap-3.5 min-w-0">
           <!-- 头像 + 右下角快捷关注角标 -->
@@ -367,8 +326,12 @@ onUnmounted(() => {
                 <span>{{ item.category.name }}</span>
               </RouterLink>
             </div>
-            <p class="mt-1 text-xs text-ink-subtle truncate max-w-[240px] sm:max-w-[380px]">
-              签名: {{ authorBio }}
+            <!-- 帖子描述（替代原签名位置，有描述时展示） -->
+            <p
+              v-if="postDescription"
+              class="mt-1 text-xs text-ink-muted line-clamp-2 max-w-[300px] sm:max-w-[440px]"
+            >
+              {{ postDescription }}
             </p>
           </div>
         </div>
