@@ -360,7 +360,8 @@ onUnmounted(() => {
               type="button"
               :disabled="followLock"
               :title="authorProfile?.is_following ? '已关注，点击取消' : '关注创作者'"
-              class="absolute -bottom-0.5 -right-0.5 h-5 w-5 rounded-full flex items-center justify-center border-2 border-surface transition-transform active:scale-90 cursor-pointer disabled:opacity-60"
+              :aria-label="authorProfile?.is_following ? `取消关注 ${item.author.nickname}` : `关注 ${item.author.nickname}`"
+              class="absolute -bottom-0.5 -right-0.5 h-5 w-5 rounded-full flex items-center justify-center border-2 border-surface transition-transform active:scale-90 cursor-pointer disabled:opacity-60 after:content-[''] after:absolute after:-inset-2.5"
               :class="
                 authorProfile?.is_following
                   ? 'bg-zinc-700 text-zinc-200 hover:bg-zinc-600'
@@ -408,8 +409,8 @@ onUnmounted(() => {
           </div>
         </div>
 
-        <!-- 右上角：浏览、点赞、收藏三联圆钮（圆钮在上，数字在下） -->
-        <div class="flex items-start gap-2.5 sm:gap-3 shrink-0">
+        <!-- 右上角：浏览、点赞、收藏三联圆钮（桌面端展示，移动端收纳至底部工具栏释放头部空间） -->
+        <div class="hidden sm:flex items-start gap-2.5 sm:gap-3 shrink-0">
           <!-- 浏览热度 -->
           <div class="flex flex-col items-center gap-1" title="社区热度">
             <span
@@ -557,14 +558,50 @@ onUnmounted(() => {
         </div>
       </div>
 
-      <!-- 5. 底部工具栏：评论区显隐开关（左）+ 下载与更多（右） -->
-      <footer class="pt-1 flex items-center justify-between gap-3">
-        <!-- 左侧：评论区展开控制 -->
-        <div class="flex items-center gap-2">
+      <!-- 5. 底部工具栏：评论区与移动端赞/藏（左）+ 下载与更多（右） -->
+      <footer class="pt-1 flex items-center justify-between gap-2 flex-wrap">
+        <!-- 左侧：评论区展开控制 + 移动端赞/藏 -->
+        <div class="flex items-center gap-1.5 sm:gap-2">
+          <!-- 移动端紧凑点赞 -->
+          <button
+            type="button"
+            :disabled="likeLock"
+            :aria-pressed="item.is_liked"
+            :aria-label="item.is_liked ? '取消点赞' : '点赞'"
+            class="sm:hidden inline-flex items-center gap-1.5 h-9 rounded-full border px-3 text-xs font-medium transition-colors active:scale-95 cursor-pointer disabled:opacity-60"
+            :class="
+              item.is_liked
+                ? 'border-rose-500/45 bg-rose-500/15 text-rose-300'
+                : 'border-white/[0.08] bg-white/[0.03] text-ink-muted'
+            "
+            @click="handleToggleLike"
+          >
+            <Heart class="h-3.5 w-3.5" :class="item.is_liked ? 'fill-rose-400 text-rose-400' : ''" />
+            <span class="tabular-nums">{{ formatCount(item.like_count) }}</span>
+          </button>
+
+          <!-- 移动端紧凑收藏 -->
+          <button
+            type="button"
+            :disabled="favLock"
+            :aria-pressed="item.is_favorited"
+            :aria-label="item.is_favorited ? '取消收藏' : '收藏'"
+            class="sm:hidden inline-flex items-center gap-1.5 h-9 rounded-full border px-3 text-xs font-medium transition-colors active:scale-95 cursor-pointer disabled:opacity-60"
+            :class="
+              item.is_favorited
+                ? 'border-amber-400/45 bg-amber-500/15 text-amber-300'
+                : 'border-white/[0.08] bg-white/[0.03] text-ink-muted'
+            "
+            @click="handleToggleFavorite"
+          >
+            <Bookmark class="h-3.5 w-3.5" :class="item.is_favorited ? 'fill-amber-400 text-amber-400' : ''" />
+            <span class="tabular-nums">{{ formatCount(item.fav_count) }}</span>
+          </button>
+
           <button
             type="button"
             :aria-expanded="commentsOpen"
-            class="inline-flex items-center gap-1.5 h-8 rounded-full border px-3 text-xs font-medium transition-colors cursor-pointer"
+            class="inline-flex items-center gap-1.5 h-9 sm:h-8 rounded-full border px-3 text-xs font-medium transition-colors cursor-pointer"
             :class="
               commentsOpen
                 ? 'border-white/20 bg-white/[0.09] text-ink'
@@ -573,7 +610,7 @@ onUnmounted(() => {
             @click="commentsOpen = !commentsOpen"
           >
             <MessageSquare class="h-3.5 w-3.5" />
-            <span class="tabular-nums">{{ formatCount(item.comment_count) }} 条评论</span>
+            <span class="tabular-nums">{{ formatCount(item.comment_count) }}<span class="hidden sm:inline"> 条评论</span></span>
             <ChevronDown
               class="h-3.5 w-3.5 text-ink-subtle transition-transform duration-200"
               :class="commentsOpen ? 'rotate-180 text-ink' : ''"

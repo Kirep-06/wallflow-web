@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ArrowUp, Hash, Search, X } from 'lucide-vue-next'
+import { ArrowUp, Flame, Hash, Layers, Search, X } from 'lucide-vue-next'
 import { ApiError, ErrorCode, getFriendlyErrorMessage } from '@/api/errors'
 import EmptyState from '@/components/common/EmptyState.vue'
 import CommunityFeed from '@/components/wallpaper/CommunityFeed.vue'
@@ -52,6 +52,14 @@ const filteredItems = computed(() => {
     return true
   })
 })
+
+/** 移动端发现抽屉（板块 / 热榜） */
+const mobileDrawer = ref<'boards' | 'hot' | null>(null)
+
+function handleSelectCategoryMobile(id: string): void {
+  selectCategory(id)
+  mobileDrawer.value = null
+}
 
 function resetLocalFilters(): void {
   searchKeyword.value = ''
@@ -184,34 +192,63 @@ onMounted(async () => {
   <section class="gallery-container py-4 sm:py-5">
     <h1 class="sr-only">发现精选壁纸社区</h1>
 
-    <!-- 移动端/中小屏横向大分类条（桌面端由左侧双分栏承载） -->
-    <div class="mb-4 flex items-center gap-1 overflow-x-auto no-scrollbar border-b border-white/[0.06] pb-3 lg:hidden">
-      <button
-        type="button"
-        class="shrink-0 h-8 rounded-md px-3 text-sm font-medium transition-colors cursor-pointer"
-        :class="
-          !activeCategoryId
-            ? 'bg-ink text-canvas'
-            : 'text-ink-muted hover:text-ink hover:bg-white/[0.05]'
-        "
-        @click="selectCategory('')"
-      >
-        全部
-      </button>
-      <button
-        v-for="cat in parentCategories"
-        :key="cat.id"
-        type="button"
-        class="shrink-0 h-8 rounded-md px-3 text-sm font-medium transition-colors cursor-pointer"
-        :class="
-          activeCategoryId === cat.id
-            ? 'bg-ink text-canvas'
-            : 'text-ink-muted hover:text-ink hover:bg-white/[0.05]'
-        "
-        @click="selectCategory(cat.id)"
-      >
-        {{ cat.name }}
-      </button>
+    <!-- 移动端/中小屏横向大分类条 + 板块/热榜抽屉入口（桌面端由左右侧栏承载） -->
+    <div class="mb-4 space-y-2.5 border-b border-white/[0.06] pb-3 lg:hidden">
+      <div class="relative">
+        <div class="flex items-center gap-1 overflow-x-auto no-scrollbar pr-8">
+          <button
+            type="button"
+            class="shrink-0 h-8 rounded-md px-3 text-sm font-medium transition-colors cursor-pointer"
+            :class="
+              !activeCategoryId
+                ? 'bg-ink text-canvas'
+                : 'text-ink-muted hover:text-ink hover:bg-white/[0.05]'
+            "
+            @click="selectCategory('')"
+          >
+            全部
+          </button>
+          <button
+            v-for="cat in parentCategories"
+            :key="cat.id"
+            type="button"
+            class="shrink-0 h-8 rounded-md px-3 text-sm font-medium transition-colors cursor-pointer"
+            :class="
+              activeCategoryId === cat.id
+                ? 'bg-ink text-canvas'
+                : 'text-ink-muted hover:text-ink hover:bg-white/[0.05]'
+            "
+            @click="selectCategory(cat.id)"
+          >
+            {{ cat.name }}
+          </button>
+        </div>
+        <!-- 右侧渐隐滚动暗示遮罩 -->
+        <div
+          aria-hidden="true"
+          class="pointer-events-none absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-canvas via-canvas/85 to-transparent"
+        />
+      </div>
+
+      <!-- 移动端二级板块与热榜快捷入口 -->
+      <div class="flex items-center gap-2">
+        <button
+          type="button"
+          class="inline-flex h-8 items-center gap-1.5 rounded-lg border border-white/[0.09] bg-surface px-3 text-xs font-medium text-ink-muted hover:text-ink transition-colors cursor-pointer"
+          @click="mobileDrawer = 'boards'"
+        >
+          <Layers class="h-3.5 w-3.5" />
+          <span>{{ activeCategory ? `板块：${activeCategory.name}` : '全部细分板块' }}</span>
+        </button>
+        <button
+          type="button"
+          class="inline-flex h-8 items-center gap-1.5 rounded-lg border border-white/[0.09] bg-surface px-3 text-xs font-medium text-ink-muted hover:text-ink transition-colors cursor-pointer"
+          @click="mobileDrawer = 'hot'"
+        >
+          <Flame class="h-3.5 w-3.5 text-amber-300" />
+          <span>近期热榜</span>
+        </button>
+      </div>
     </div>
 
     <!-- 三栏壁纸社区布局（左：大类|小类双分栏 | 中：纯净帖子流 | 右：模块介绍+专属TopN热榜） -->
@@ -401,5 +438,50 @@ onMounted(async () => {
         :child-count="activeChildCount"
       />
     </div>
+
+    <!-- 移动端底部抽屉：二级板块 / 近期热榜 -->
+    <Teleport to="body">
+      <div
+        v-if="mobileDrawer"
+        role="dialog"
+        aria-modal="true"
+        :aria-label="mobileDrawer === 'boards' ? '全部细分板块' : '近期热榜'"
+        class="fixed inset-0 z-50 flex flex-col justify-end bg-black/75 backdrop-blur-xs lg:hidden"
+        @click.self="mobileDrawer = null"
+      >
+        <div
+          class="flex flex-col max-h-[82vh] rounded-t-2xl border-t border-white/[0.1] bg-canvas p-4 gap-3"
+        >
+          <div class="flex items-center justify-between gap-3 shrink-0">
+            <h2 class="text-sm font-semibold text-ink">
+              {{ mobileDrawer === 'boards' ? '选择细分板块' : '近期热榜' }}
+            </h2>
+            <button
+              type="button"
+              aria-label="关闭抽屉"
+              class="flex h-8 w-8 items-center justify-center rounded-md border border-white/[0.1] bg-surface text-ink-muted hover:text-ink cursor-pointer"
+              @click="mobileDrawer = null"
+            >
+              <X class="h-4 w-4" />
+            </button>
+          </div>
+
+          <div class="flex-1 min-h-0 flex flex-col overflow-hidden">
+            <CommunityLeftSidebar
+              v-if="mobileDrawer === 'boards'"
+              :categories="feedStore.categories"
+              :active-category-id="activeCategoryId"
+              @select-category="handleSelectCategoryMobile"
+            />
+            <CommunityHotSidebar
+              v-else
+              class="flex-1 min-h-0"
+              :active-category="activeCategory"
+              :child-count="activeChildCount"
+            />
+          </div>
+        </div>
+      </div>
+    </Teleport>
   </section>
 </template>
