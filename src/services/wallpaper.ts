@@ -82,6 +82,14 @@ export const wallpaperService = {
     })
   },
 
+  async listCategoryHot(categoryId: string, limit = 10): Promise<PageData<WallpaperSummary>> {
+    return requestData<PageData<WallpaperSummary>>({
+      url: '/api/v1/feed/hot',
+      method: 'GET',
+      params: cleanQuery({ category_id: categoryId, limit }),
+    })
+  },
+
   async getWallpaperDetail(id: string): Promise<WallpaperDetail> {
     if (USE_MOCK) return (await loadMockEngine()).getWallpaperDetail(id)
     return requestData<WallpaperDetail>({

@@ -1,27 +1,54 @@
 <script setup lang="ts">
-import { reactive } from 'vue'
-import { Flame, Hash, RotateCcw } from 'lucide-vue-next'
-import type { CategoryItem, TagItem } from '@/types/api'
+import { computed, reactive } from 'vue'
+import { Compass, Layers } from 'lucide-vue-next'
+import type { CategoryItem } from '@/types/api'
+import { formatCount } from '@/utils/format'
 
-defineProps<{
+const props = defineProps<{
   categories: CategoryItem[]
-  hotTags: TagItem[]
   activeCategoryId: string
-  activeTagId: string
 }>()
 
 const emit = defineEmits<{
   selectCategory: [id: string]
-  selectTag: [id: string]
-  reset: []
 }>()
 
-/** 记录加载失败的图标键，自动回退到字母/#占位 */
+/** 记录加载失败的图标键，自动回退到字母占位 */
 const failedIcons = reactive<Record<string, boolean>>({})
 
 function markIconFailed(key: string): void {
   failedIcons[key] = true
 }
+
+const isTopLevel = (cat: CategoryItem): boolean => !cat.parent_id || cat.parent_id === '0'
+
+/** 一级大分类列表 */
+const parentCategories = computed(() => props.categories.filter(isTopLevel))
+
+/** 二级小分类（板块）列表 */
+const allSubCategories = computed(() => props.categories.filter((c) => !isTopLevel(c)))
+
+/** 当前选中的分类对象（可能是大类，也可能是小类） */
+const selectedCategory = computed(
+  () => props.categories.find((c) => c.id === props.activeCategoryId) ?? null,
+)
+
+/** 当前高亮的一级大分类（若选中了某个小类，自动归属到其父大类） */
+const activeParent = computed<CategoryItem | null>(() => {
+  if (!selectedCategory.value) return null
+  if (isTopLevel(selectedCategory.value)) return selectedCategory.value
+  return props.categories.find((c) => c.id === selectedCategory.value?.parent_id) ?? null
+})
+
+/** 右子栏展示的二级板块列表：选「全部」时按帖子数排全站板块；选大类时展示该大类下属板块 */
+const rightSubCategories = computed(() => {
+  if (!activeParent.value) {
+    return [...allSubCategories.value].sort(
+      (a, b) => (b.wallpaper_count ?? 0) - (a.wallpaper_count ?? 0),
+    )
+  }
+  return allSubCategories.value.filter((c) => c.parent_id === activeParent.value?.id)
+})
 
 const CATEGORY_TONES = [
   'bg-zinc-800 text-zinc-200 border-white/[0.12]',
@@ -47,16 +74,15 @@ function rankClass(index: number): string {
   <aside
     class="flex-1 min-h-0 rounded-2xl border border-white/[0.07] bg-surface overflow-hidden grid grid-cols-[124px_minmax(0,1fr)] xl:grid-cols-[136px_minmax(0,1fr)]"
   >
-    <!-- 左子栏：分类导航（独立滚动） -->
+    <!-- 左子栏：全部 + 一级大分类（独立滚动） -->
     <div
       class="border-r border-white/[0.06] bg-white/[0.015] overflow-y-auto no-scrollbar p-2.5 space-y-1.5"
     >
-      <!-- 顶部“全部 / 热门”高亮胶囊 -->
       <button
         type="button"
         class="w-full flex items-center gap-2 rounded-xl px-2.5 py-2.5 text-[13px] font-semibold transition-colors cursor-pointer"
         :class="
-          !activeCategoryId && !activeTagId
+          !activeCategoryId
             ? 'bg-white/[0.1] border border-white/[0.14] text-ink shadow-sm'
             : 'border border-transparent text-ink-muted hover:text-ink hover:bg-white/[0.05]'
         "
@@ -65,21 +91,20 @@ function rankClass(index: number): string {
         <span
           class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-white/[0.14] bg-white/[0.06]"
         >
-          <Flame class="h-3.5 w-3.5 text-amber-300" />
+          <Compass class="h-3.5 w-3.5 text-ink" />
         </span>
         <span class="truncate">全部</span>
       </button>
 
-      <!-- 分类列表 -->
-      <div class="pt-1 space-y-0.5">
+      <div class="pt-1 border-t border-white/[0.06] space-y-0.5">
         <button
-          v-for="(cat, idx) in categories"
+          v-for="(cat, idx) in parentCategories"
           :key="cat.id"
           type="button"
           class="w-full flex items-center gap-2.5 rounded-xl px-2 py-2 text-[13px] font-medium transition-colors cursor-pointer"
           :class="
-            activeCategoryId === cat.id
-              ? 'bg-white/[0.09] border border-white/[0.12] text-ink'
+            activeParent?.id === cat.id
+              ? 'bg-white/[0.1] border border-white/[0.14] text-ink shadow-sm'
               : 'border border-transparent text-ink-muted hover:text-ink hover:bg-white/[0.04]'
           "
           @click="emit('selectCategory', cat.id)"
@@ -104,70 +129,126 @@ function rankClass(index: number): string {
       </div>
     </div>
 
-    <!-- 右子栏：大家都在逛（热门标签榜，独立滚动） -->
+    <!-- 右子栏：大家都在逛（选全部时） / 当前大类下属二级小分类（独立滚动） -->
     <div class="flex flex-col min-w-0 overflow-hidden">
       <!-- 固定标题头 -->
       <div class="px-3.5 pt-3.5 pb-2.5 shrink-0">
-        <div class="flex items-center justify-between gap-2">
-          <h2 class="text-[15px] font-bold text-ink tracking-tight truncate">大家都在逛</h2>
-          <button
-            v-if="activeCategoryId || activeTagId"
-            type="button"
-            class="shrink-0 inline-flex items-center gap-0.5 text-[11px] text-ink-muted hover:text-ink transition-colors cursor-pointer"
-            @click="emit('reset')"
-          >
-            <RotateCcw class="h-3 w-3" />
-            <span>重置</span>
-          </button>
-        </div>
-        <p class="text-[11px] text-ink-subtle mt-0.5 truncate">按近期热度排 · 热门标签</p>
+        <template v-if="activeParent">
+          <div class="flex items-baseline justify-between gap-2">
+            <h2 class="text-[15px] font-bold text-ink tracking-tight truncate">
+              {{ activeParent.name }}
+            </h2>
+            <span class="shrink-0 text-[11px] text-ink-subtle tabular-nums">
+              {{ rightSubCategories.length }} 个板块
+            </span>
+          </div>
+          <p v-if="activeParent.description" class="text-[11px] text-ink-subtle mt-0.5 truncate">
+            {{ activeParent.description }}
+          </p>
+        </template>
+        <template v-else>
+          <h2 class="text-[15px] font-bold text-ink tracking-tight">大家都在逛</h2>
+          <p class="text-[11px] text-ink-subtle mt-0.5">精选作品板块 · 按壁纸热度排</p>
+        </template>
       </div>
 
-      <!-- 标签滚动列表 -->
+      <!-- 板块滚动列表 -->
       <div class="overflow-y-auto px-2.5 pb-3 space-y-1 flex-1">
+        <!-- 选中大分类时，首行提供「全部 XXX（大类）」入口 -->
         <button
-          v-for="(tag, idx) in hotTags"
-          :key="tag.id"
+          v-if="activeParent"
           type="button"
           class="w-full flex items-center gap-2.5 rounded-xl px-2 py-2 text-left transition-colors cursor-pointer"
           :class="
-            activeTagId === tag.id
-              ? 'bg-white/[0.09] border border-white/[0.12]'
+            activeCategoryId === activeParent.id
+              ? 'bg-white/[0.1] border border-white/[0.14]'
               : 'border border-transparent hover:bg-white/[0.04]'
           "
-          @click="emit('selectTag', tag.id)"
+          @click="emit('selectCategory', activeParent.id)"
         >
-          <span class="w-4 shrink-0 text-center text-xs tabular-nums" :class="rankClass(idx)">
+          <img
+            v-if="activeParent.icon_url && !failedIcons[`parent-all-${activeParent.id}`]"
+            :src="activeParent.icon_url"
+            :alt="activeParent.name"
+            class="h-9 w-9 shrink-0 rounded-xl border border-white/[0.1] object-cover"
+            @error="markIconFailed(`parent-all-${activeParent.id}`)"
+          />
+          <span
+            v-else
+            class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/[0.1] bg-white/[0.05] text-ink"
+          >
+            <Layers class="h-4 w-4" />
+          </span>
+
+          <div class="min-w-0 flex-1">
+            <p class="truncate text-[13px] font-semibold text-ink leading-tight">
+              全部{{ activeParent.name }}
+            </p>
+            <p class="mt-0.5 text-[11px] text-ink-subtle tabular-nums">
+              大类 · {{ formatCount(activeParent.wallpaper_count ?? 0) }} 帖
+            </p>
+          </div>
+        </button>
+
+        <!-- 二级小分类（板块）列表 -->
+        <button
+          v-for="(sub, idx) in rightSubCategories"
+          :key="sub.id"
+          type="button"
+          class="w-full flex items-center gap-2.5 rounded-xl px-2 py-2 text-left transition-colors cursor-pointer"
+          :class="
+            activeCategoryId === sub.id
+              ? 'bg-white/[0.1] border border-white/[0.14]'
+              : 'border border-transparent hover:bg-white/[0.04]'
+          "
+          @click="emit('selectCategory', sub.id)"
+        >
+          <span
+            v-if="!activeParent"
+            class="w-4 shrink-0 text-center text-xs tabular-nums"
+            :class="rankClass(idx)"
+          >
             {{ idx + 1 }}
           </span>
 
           <img
-            v-if="tag.icon_url && !failedIcons[`tag-${tag.id}`]"
-            :src="tag.icon_url"
-            :alt="tag.name"
+            v-if="sub.icon_url && !failedIcons[`sub-${sub.id}`]"
+            :src="sub.icon_url"
+            :alt="sub.name"
             loading="lazy"
             class="h-9 w-9 shrink-0 rounded-xl border border-white/[0.09] object-cover"
-            @error="markIconFailed(`tag-${tag.id}`)"
+            @error="markIconFailed(`sub-${sub.id}`)"
           />
           <span
             v-else
-            class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/[0.08] bg-canvas text-ink-muted"
+            class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border text-xs font-semibold"
+            :class="categoryTone(idx + 1)"
           >
-            <Hash class="h-4 w-4" />
+            {{ sub.name.slice(0, 1) }}
           </span>
 
           <div class="min-w-0 flex-1">
             <p
               class="truncate text-[13px] font-medium leading-tight"
-              :class="activeTagId === tag.id ? 'text-white' : 'text-ink'"
+              :class="activeCategoryId === sub.id ? 'text-white' : 'text-ink'"
             >
-              {{ tag.name }}
+              {{ sub.name }}
             </p>
             <p class="mt-0.5 text-[11px] text-ink-subtle tabular-nums">
-              共 {{ tag.use_count }} 帖
+              <template v-if="(sub.weekly_new_count ?? 0) > 0">
+                本周 +{{ formatCount(sub.weekly_new_count ?? 0) }} ·
+              </template>
+              共 {{ formatCount(sub.wallpaper_count ?? 0) }} 帖
             </p>
           </div>
         </button>
+
+        <p
+          v-if="rightSubCategories.length === 0"
+          class="py-8 text-center text-xs text-ink-subtle"
+        >
+          该大类下暂无细分板块
+        </p>
       </div>
     </div>
   </aside>

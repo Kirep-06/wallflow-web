@@ -1,10 +1,9 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ArrowUp, Hash, ImagePlus, SlidersHorizontal, X } from 'lucide-vue-next'
+import { ArrowUp } from 'lucide-vue-next'
 import { ApiError, ErrorCode, getFriendlyErrorMessage } from '@/api/errors'
 import EmptyState from '@/components/common/EmptyState.vue'
-import UserAvatar from '@/components/common/UserAvatar.vue'
 import CommunityFeed from '@/components/wallpaper/CommunityFeed.vue'
 import CommunityHotSidebar from '@/components/wallpaper/CommunityHotSidebar.vue'
 import CommunityLeftSidebar from '@/components/wallpaper/CommunityLeftSidebar.vue'
@@ -27,33 +26,25 @@ const loading = ref(true)
 const loadingMore = ref(false)
 const loadError = ref('')
 
-/** 单维互斥筛选状态：categoryId 与 tagId 最多仅一个非空 */
+/** 当前选中的大分类或小分类 ID（空串表示全站全部） */
 const activeCategoryId = ref('')
-const activeTagId = ref('')
-const tagsPanelOpen = ref(false)
 
-const activeCategoryName = computed(
-  () => feedStore.categories.find((c) => c.id === activeCategoryId.value)?.name ?? '',
+const parentCategories = computed(() =>
+  feedStore.categories.filter((c) => !c.parent_id || c.parent_id === '0'),
 )
-const activeTagName = computed(
-  () => feedStore.hotTags.find((t) => t.id === activeTagId.value)?.name ?? '',
+
+const activeCategory = computed(
+  () => feedStore.categories.find((c) => c.id === activeCategoryId.value) ?? null,
 )
-const hasActiveFilter = computed(() => Boolean(activeCategoryId.value || activeTagId.value))
+
+const activeChildCount = computed(() => {
+  if (!activeCategory.value) return 0
+  return feedStore.categories.filter((c) => c.parent_id === activeCategory.value?.id).length
+})
 
 function syncFilterFromRoute(): void {
-  const cat = typeof route.query.category_id === 'string' ? route.query.category_id.trim() : ''
-  const tag = typeof route.query.tag_id === 'string' ? route.query.tag_id.trim() : ''
-  // 单维互斥保护：若 URL 同时携带两者，优先 category_id
-  if (cat) {
-    activeCategoryId.value = cat
-    activeTagId.value = ''
-  } else if (tag) {
-    activeCategoryId.value = ''
-    activeTagId.value = tag
-  } else {
-    activeCategoryId.value = ''
-    activeTagId.value = ''
-  }
+  activeCategoryId.value =
+    typeof route.query.category_id === 'string' ? route.query.category_id.trim() : ''
 }
 
 async function fetchFirstPage(): Promise<void> {
@@ -64,7 +55,6 @@ async function fetchFirstPage(): Promise<void> {
     const page = await wallpaperService.listWallpapers({
       limit: 16,
       category_id: activeCategoryId.value || undefined,
-      tag_id: activeTagId.value || undefined,
     })
     items.value = page.items
     nextCursor.value = page.next_cursor
@@ -86,7 +76,6 @@ async function handleLoadMore(): Promise<void> {
       cursor: nextCursor.value,
       limit: 16,
       category_id: activeCategoryId.value || undefined,
-      tag_id: activeTagId.value || undefined,
     })
     const seen = new Set(items.value.map((w) => w.id))
     for (const wp of page.items) {
@@ -110,20 +99,9 @@ async function handleLoadMore(): Promise<void> {
 }
 
 function selectCategory(id: string): void {
-  if (activeCategoryId.value === id && !activeTagId.value) return
+  if (activeCategoryId.value === id) return
   const query = id ? { category_id: id } : {}
   void router.replace({ path: '/', query })
-}
-
-function selectTag(id: string): void {
-  const nextId = activeTagId.value === id ? '' : id
-  const query = nextId ? { tag_id: nextId } : {}
-  void router.replace({ path: '/', query })
-}
-
-function resetFilters(): void {
-  if (!hasActiveFilter.value) return
-  void router.replace({ path: '/', query: {} })
 }
 
 function handleUpdateItem(id: string, patch: Partial<WallpaperSummary>): void {
@@ -136,7 +114,7 @@ function scrollToTop(): void {
 }
 
 watch(
-  () => [route.query.category_id, route.query.tag_id],
+  () => route.query.category_id,
   () => {
     syncFilterFromRoute()
     void fetchFirstPage()
@@ -158,112 +136,48 @@ onMounted(async () => {
 
 <template>
   <section class="gallery-container py-4 sm:py-5">
-    <h1 class="sr-only">发现精选壁纸</h1>
+    <h1 class="sr-only">发现精选壁纸社区</h1>
 
-    <!-- 顶部横向筛选条（仅中小屏展示，桌面端由左侧双分栏承载） -->
-    <div class="mb-5 space-y-2.5 lg:hidden">
-      <div class="flex items-center justify-between gap-3 border-b border-white/[0.06] pb-3">
-        <!-- 分类横向流 -->
-        <div class="flex items-center gap-1 overflow-x-auto no-scrollbar min-w-0">
-          <button
-            type="button"
-            class="shrink-0 h-8 rounded-md px-3 text-sm font-medium transition-colors cursor-pointer"
-            :class="
-              !activeCategoryId && !activeTagId
-                ? 'bg-ink text-canvas'
-                : 'text-ink-muted hover:text-ink hover:bg-white/[0.05]'
-            "
-            @click="selectCategory('')"
-          >
-            全部
-          </button>
-          <button
-            v-for="cat in feedStore.categories"
-            :key="cat.id"
-            type="button"
-            class="shrink-0 h-8 rounded-md px-3 text-sm font-medium transition-colors cursor-pointer"
-            :class="
-              activeCategoryId === cat.id
-                ? 'bg-ink text-canvas'
-                : 'text-ink-muted hover:text-ink hover:bg-white/[0.05]'
-            "
-            @click="selectCategory(cat.id)"
-          >
-            {{ cat.name }}
-          </button>
-        </div>
-
-        <!-- 右侧：标签筛选开关与视图切换 -->
-        <div class="flex shrink-0 items-center gap-1.5">
-          <button
-            v-if="hasActiveFilter"
-            type="button"
-            class="inline-flex items-center gap-1 h-8 rounded-md border border-white/[0.12] bg-white/[0.06] px-2.5 text-xs font-medium text-ink hover:bg-white/[0.1] transition-colors cursor-pointer"
-            @click="resetFilters"
-          >
-            <span class="max-w-[96px] truncate">
-              {{ activeTagName ? `#${activeTagName}` : activeCategoryName }}
-            </span>
-            <X class="h-3.5 w-3.5 text-ink-muted" />
-          </button>
-
-          <button
-            type="button"
-            :aria-expanded="tagsPanelOpen"
-            class="inline-flex items-center gap-1.5 h-8 rounded-md border px-2.5 text-xs font-medium transition-colors cursor-pointer"
-            :class="
-              tagsPanelOpen || activeTagId
-                ? 'border-white/25 bg-white/[0.09] text-ink'
-                : 'border-white/[0.08] bg-white/[0.03] text-ink-muted hover:text-ink hover:border-white/20'
-            "
-            @click="tagsPanelOpen = !tagsPanelOpen"
-          >
-            <SlidersHorizontal class="h-3.5 w-3.5" />
-            <span>标签</span>
-          </button>
-        </div>
-      </div>
-
-      <!-- 渐进展开：热门标签条 -->
-      <div
-        v-if="tagsPanelOpen || activeTagId"
-        class="flex flex-wrap items-center gap-1.5 pt-0.5"
+    <!-- 移动端/中小屏横向大分类条（桌面端由左侧双分栏承载） -->
+    <div class="mb-4 flex items-center gap-1 overflow-x-auto no-scrollbar border-b border-white/[0.06] pb-3 lg:hidden">
+      <button
+        type="button"
+        class="shrink-0 h-8 rounded-md px-3 text-sm font-medium transition-colors cursor-pointer"
+        :class="
+          !activeCategoryId
+            ? 'bg-ink text-canvas'
+            : 'text-ink-muted hover:text-ink hover:bg-white/[0.05]'
+        "
+        @click="selectCategory('')"
       >
-        <span class="inline-flex items-center gap-1 text-xs text-ink-subtle mr-1">
-          <Hash class="h-3.5 w-3.5" />
-          <span>按标签筛选（单选）</span>
-        </span>
-        <button
-          v-for="tag in feedStore.hotTags"
-          :key="tag.id"
-          type="button"
-          class="h-7 rounded-md px-2.5 text-xs font-medium transition-colors cursor-pointer"
-          :class="
-            activeTagId === tag.id
-              ? 'bg-ink text-canvas'
-              : 'bg-surface text-ink-muted border border-white/[0.07] hover:border-white/20 hover:text-ink'
-          "
-          @click="selectTag(tag.id)"
-        >
-          #{{ tag.name }}
-        </button>
-      </div>
+        全部
+      </button>
+      <button
+        v-for="cat in parentCategories"
+        :key="cat.id"
+        type="button"
+        class="shrink-0 h-8 rounded-md px-3 text-sm font-medium transition-colors cursor-pointer"
+        :class="
+          activeCategoryId === cat.id
+            ? 'bg-ink text-canvas'
+            : 'text-ink-muted hover:text-ink hover:bg-white/[0.05]'
+        "
+        @click="selectCategory(cat.id)"
+      >
+        {{ cat.name }}
+      </button>
     </div>
 
-    <!-- 三栏壁纸社区布局（左：分类|标签双栏 | 中：帖子流 | 右：TopN 热榜） -->
+    <!-- 三栏壁纸社区布局（左：大类|小类双分栏 | 中：纯净帖子流 | 右：模块介绍+专属TopN热榜） -->
     <div
-      class="grid grid-cols-1 lg:grid-cols-[316px_minmax(0,1fr)_252px] xl:grid-cols-[356px_minmax(0,1fr)_296px] gap-5 xl:gap-6 items-start"
+      class="grid grid-cols-1 lg:grid-cols-[316px_minmax(0,1fr)_264px] xl:grid-cols-[356px_minmax(0,1fr)_304px] gap-5 xl:gap-6 items-start"
     >
-      <!-- 左侧：分类 & 热门标签双分栏通到底（桌面端吸顶） -->
+      <!-- 左侧：大分类与小分类双分栏通到底（桌面端吸顶） -->
       <div class="hidden lg:flex lg:flex-col lg:sticky lg:top-[72px] h-[calc(100vh-92px)] gap-2.5">
         <CommunityLeftSidebar
           :categories="feedStore.categories"
-          :hot-tags="feedStore.hotTags"
           :active-category-id="activeCategoryId"
-          :active-tag-id="activeTagId"
           @select-category="selectCategory"
-          @select-tag="selectTag"
-          @reset="resetFilters"
         />
         <div class="shrink-0 px-1.5 flex items-center justify-between text-[11px] text-ink-subtle">
           <span>WallFlow · 4K 原图社区</span>
@@ -278,51 +192,8 @@ onMounted(async () => {
         </div>
       </div>
 
-      <!-- 中间：发帖引导 + 当前筛选状态 + 社区帖子流 -->
-      <div class="min-w-0 space-y-4">
-        <!-- 桌面端当前筛选提示（仅在选中分类或标签时显示） -->
-        <div
-          v-if="hasActiveFilter"
-          class="hidden lg:flex items-center justify-between gap-3 px-1"
-        >
-          <span class="text-sm font-semibold text-ink">
-            {{ activeTagName ? `#${activeTagName}` : activeCategoryName }}
-          </span>
-          <button
-            type="button"
-            class="inline-flex items-center gap-1 h-6 rounded-full border border-white/[0.12] bg-white/[0.06] px-2.5 text-[11px] text-ink-muted hover:text-ink transition-colors cursor-pointer"
-            @click="resetFilters"
-          >
-            <span>清除筛选</span>
-            <X class="h-3 w-3" />
-          </button>
-        </div>
-
-        <!-- 社区发帖快捷入口 -->
-        <RouterLink
-          to="/upload"
-          class="group flex items-center justify-between gap-3 rounded-2xl border border-white/[0.07] bg-surface px-4 py-3 sm:px-5 sm:py-3.5 hover:border-white/[0.14] hover:bg-surface-elevated transition-colors"
-        >
-          <div class="flex items-center gap-3 min-w-0">
-            <UserAvatar
-              :src="authStore.user?.avatar_url"
-              :name="authStore.user?.nickname || '我'"
-              size="sm"
-            />
-            <span
-              class="text-sm text-ink-subtle group-hover:text-ink-muted transition-colors truncate"
-            >
-              分享你珍藏的高清壁纸，配一句心情发条帖子...
-            </span>
-          </div>
-          <span
-            class="shrink-0 inline-flex items-center gap-1.5 h-8 rounded-full bg-ink px-3.5 text-xs font-semibold text-canvas group-hover:bg-white transition-colors"
-          >
-            <ImagePlus class="h-3.5 w-3.5" />
-            <span>发帖</span>
-          </span>
-        </RouterLink>
-
+      <!-- 中间：纯净社区帖子流 -->
+      <div class="min-w-0">
         <!-- 加载失败态 -->
         <EmptyState
           v-if="!loading && loadError && items.length === 0"
@@ -343,14 +214,14 @@ onMounted(async () => {
         <!-- 空态 -->
         <EmptyState
           v-else-if="!loading && items.length === 0"
-          title="当前筛选下暂无帖子"
-          description="换一个分类或标签试试，或者直接发布第一条壁纸帖子。"
+          title="当前板块暂无帖子"
+          description="换一个大类或小板块看看，或者去发布该板块的第一条壁纸帖子。"
         >
           <template #action>
             <button
               type="button"
               class="h-9 rounded-md bg-ink px-5 text-sm font-medium text-canvas hover:bg-white transition-colors cursor-pointer"
-              @click="resetFilters"
+              @click="selectCategory('')"
             >
               查看全部帖子
             </button>
@@ -364,14 +235,18 @@ onMounted(async () => {
           :loading="loading"
           :loading-more="loadingMore"
           :has-more="hasMore"
-          end-text="已展示当前筛选下的全部社区帖子"
+          end-text="已展示当前板块下的全部社区帖子"
           @load-more="handleLoadMore"
           @update-item="handleUpdateItem"
         />
       </div>
 
-      <!-- 右侧：TopN 帖子热榜（桌面端吸顶且可独立滚动） -->
-      <CommunityHotSidebar class="hidden lg:flex lg:sticky lg:top-[72px]" />
+      <!-- 右侧：模块介绍 + 模块专属 TopN 热榜（桌面端吸顶且可独立滚动） -->
+      <CommunityHotSidebar
+        class="hidden lg:flex lg:sticky lg:top-[72px]"
+        :active-category="activeCategory"
+        :child-count="activeChildCount"
+      />
     </div>
   </section>
 </template>

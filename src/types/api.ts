@@ -76,11 +76,16 @@ export interface AuthResult extends TokenPair {
 
 export interface CategoryItem {
   id: string
+  parent_id?: string
   slug: string
   name: string
+  description?: string
   sort_no: number
-  /** 可选分类图标 URL（后续后台配置后自动生效） */
+  /** 可选分类图标 URL（后台配置后自动生效） */
   icon_url?: string
+  wallpaper_count?: number
+  weekly_new_count?: number
+  download_count?: number
 }
 
 export interface CategoryList {

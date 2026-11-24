@@ -5,7 +5,8 @@ import { Compass, Lock, RefreshCw } from 'lucide-vue-next'
 import { ApiError, ErrorCode, getFriendlyErrorMessage } from '@/api/errors'
 import EmptyState from '@/components/common/EmptyState.vue'
 import UserAvatar from '@/components/common/UserAvatar.vue'
-import WallpaperGrid from '@/components/wallpaper/WallpaperGrid.vue'
+import CommunityFeed from '@/components/wallpaper/CommunityFeed.vue'
+import CommunityHotSidebar from '@/components/wallpaper/CommunityHotSidebar.vue'
 import { USE_MOCK } from '@/services/config'
 import { userService } from '@/services/user'
 import { wallpaperService } from '@/services/wallpaper'
@@ -223,17 +224,24 @@ onMounted(() => {
         </template>
       </EmptyState>
 
-      <!-- 关注瀑布流 -->
-      <WallpaperGrid
+      <!-- 关注动态两栏主体（无左侧分类栏：左/中关注帖子流 + 右全站热榜） -->
+      <div
         v-else
-        :items="items"
-        :loading="loading"
-        :loading-more="loadingMore"
-        :has-more="hasMore"
-        end-text="已看完关注创作者的全部作品"
-        @load-more="handleLoadMore"
-        @update-item="handleUpdateItem"
-      />
+        class="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_304px] gap-6 items-start max-w-[1120px] mx-auto"
+      >
+        <div class="min-w-0">
+          <CommunityFeed
+            :items="items"
+            :loading="loading"
+            :loading-more="loadingMore"
+            :has-more="hasMore"
+            end-text="已看完关注创作者的全部帖子"
+            @load-more="handleLoadMore"
+            @update-item="handleUpdateItem"
+          />
+        </div>
+        <CommunityHotSidebar class="hidden lg:flex lg:sticky lg:top-[72px]" />
+      </div>
     </template>
   </section>
 </template>
