@@ -180,7 +180,7 @@ onMounted(async () => {
           @select-category="selectCategory"
         />
         <div class="shrink-0 px-1.5 flex items-center justify-between text-[11px] text-ink-subtle">
-          <span>WallFlow · 4K 原图社区</span>
+          <span>壁纸集 · 4K 原图社区</span>
           <button
             type="button"
             class="inline-flex items-center gap-1 hover:text-ink transition-colors cursor-pointer"

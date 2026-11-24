@@ -80,7 +80,7 @@ async function handleSubmit(): Promise<void> {
       nickname: nickname.value.trim() || undefined,
     })
     feedStore.resetHotCache()
-    toast.success(`注册成功，欢迎加入 WallFlow，${user.nickname}`)
+    toast.success(`注册成功，欢迎加入壁纸集，${user.nickname}`)
     void router.replace(redirectTarget.value)
   } catch (err) {
     if (err instanceof ApiError && err.code === ErrorCode.USERNAME_EXISTS) {
@@ -108,7 +108,7 @@ async function handleSubmit(): Promise<void> {
         />
         <div class="absolute inset-0 bg-gradient-to-t from-canvas via-canvas/35 to-transparent" />
         <div class="relative z-10 space-y-1.5">
-          <p class="text-sm font-medium tracking-tight text-ink">WallFlow</p>
+          <p class="text-sm font-medium tracking-tight text-ink">壁纸集</p>
           <p class="text-xs leading-relaxed text-ink-muted">
             上传高清作品、关注画师、建立你的 4K 收藏库。
           </p>

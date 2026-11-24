@@ -82,7 +82,7 @@ async function handleSubmit(): Promise<void> {
         />
         <div class="absolute inset-0 bg-gradient-to-t from-canvas via-canvas/35 to-transparent" />
         <div class="relative z-10 space-y-1.5">
-          <p class="text-sm font-medium tracking-tight text-ink">WallFlow</p>
+          <p class="text-sm font-medium tracking-tight text-ink">壁纸集</p>
           <p class="text-xs leading-relaxed text-ink-muted">
             收藏 4K 原图，关注创作者，管理你的个人壁纸库。
           </p>

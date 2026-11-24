@@ -14,67 +14,67 @@ const routes: RouteRecordRaw[] = [
     path: '/',
     name: 'discover',
     component: () => import('@/views/DiscoverView.vue'),
-    meta: { title: '发现 · WallFlow' },
+    meta: { title: '发现 · 壁纸社区' },
   },
   {
     path: '/hot',
     name: 'hot',
     component: () => import('@/views/HotView.vue'),
-    meta: { title: '热门榜 Top 100 · WallFlow' },
+    meta: { title: '热帖 · 壁纸社区' },
   },
   {
     path: '/following',
     name: 'following',
     component: () => import('@/views/FollowingView.vue'),
-    meta: { title: '关注动态 · WallFlow' },
+    meta: { title: '关注动态 · 壁纸社区' },
   },
   {
     path: '/wallpapers/:id',
     name: 'wallpaper-detail',
     component: () => import('@/views/WallpaperDetailView.vue'),
-    meta: { title: '壁纸详情 · WallFlow' },
+    meta: { title: '壁纸详情 · 壁纸社区' },
   },
   {
     path: '/upload',
     name: 'upload',
     component: () => import('@/views/UploadView.vue'),
-    meta: { title: '投稿壁纸 · WallFlow', requiresAuth: true },
+    meta: { title: '投稿壁纸 · 壁纸社区', requiresAuth: true },
   },
   {
     path: '/login',
     name: 'login',
     component: () => import('@/views/LoginView.vue'),
-    meta: { title: '登录 · WallFlow', guestOnly: true },
+    meta: { title: '登录 · 壁纸社区', guestOnly: true },
   },
   {
     path: '/register',
     name: 'register',
     component: () => import('@/views/RegisterView.vue'),
-    meta: { title: '注册 · WallFlow', guestOnly: true },
+    meta: { title: '注册 · 壁纸社区', guestOnly: true },
   },
   {
     path: '/users/:id',
     name: 'user-profile',
     component: () => import('@/views/UserProfileView.vue'),
-    meta: { title: '创作者主页 · WallFlow' },
+    meta: { title: '创作者主页 · 壁纸社区' },
   },
   {
     path: '/settings',
     name: 'settings',
     component: () => import('@/views/SettingsView.vue'),
-    meta: { title: '个人设置 · WallFlow', requiresAuth: true },
+    meta: { title: '个人设置 · 壁纸社区', requiresAuth: true },
   },
   {
     path: '/me/library',
     name: 'library',
     component: () => import('@/views/LibraryView.vue'),
-    meta: { title: '收藏与赞过 · WallFlow', requiresAuth: true },
+    meta: { title: '收藏与赞过 · 壁纸社区', requiresAuth: true },
   },
   {
     path: '/:pathMatch(.*)*',
     name: 'not-found',
     component: () => import('@/views/NotFoundView.vue'),
-    meta: { title: '页面未找到 · WallFlow' },
+    meta: { title: '页面未找到 · 壁纸社区' },
   },
 ]
 
@@ -109,7 +109,7 @@ router.beforeEach(async (to) => {
 })
 
 router.afterEach((to) => {
-  document.title = to.meta.title ?? 'WallFlow · 4K 高清壁纸画廊'
+  document.title = to.meta.title ?? '壁纸社区 · 高清壁纸分享'
 })
 
 export default router
