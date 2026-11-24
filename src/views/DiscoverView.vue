@@ -300,14 +300,14 @@ onMounted(async () => {
       </div>
     </div>
 
-    <!-- 模式 A：三栏壁纸社区布局（左：分类与标签 | 中：帖子流 | 右：TopN 热榜） -->
+    <!-- 模式 A：三栏壁纸社区布局（左：分类|标签双栏 | 中：帖子流 | 右：TopN 热榜） -->
     <div
       v-if="viewMode === 'feed'"
-      class="grid grid-cols-1 lg:grid-cols-[240px_minmax(0,1fr)_288px] xl:grid-cols-[260px_minmax(0,1fr)_320px] gap-5 xl:gap-6 items-start"
+      class="grid grid-cols-1 lg:grid-cols-[316px_minmax(0,1fr)_252px] xl:grid-cols-[356px_minmax(0,1fr)_296px] gap-5 xl:gap-6 items-start"
     >
-      <!-- 左侧：分类 & 热门标签（桌面端吸顶且可独立滚动） -->
+      <!-- 左侧：分类 & 热门标签双分栏（桌面端吸顶且各自独立滚动） -->
       <CommunityLeftSidebar
-        class="hidden lg:flex lg:sticky lg:top-[72px]"
+        class="hidden lg:grid lg:sticky lg:top-[72px]"
         :categories="feedStore.categories"
         :hot-tags="feedStore.hotTags"
         :active-category-id="activeCategoryId"
