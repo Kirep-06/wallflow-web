@@ -44,7 +44,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   updateItem: [id: string, patch: Partial<WallpaperSummary>]
-  preview: [item: WallpaperSummary]
+  preview: [item: WallpaperSummary, index: number]
 }>()
 
 const route = useRoute()
@@ -65,6 +65,33 @@ const isOwner = computed(() => authStore.user?.id === props.item.author.id)
 const authorProfile = computed(() => authorProfileCache[props.item.author.id] ?? null)
 const postDescription = computed(() => props.item.description?.trim() ?? '')
 const resolutionText = computed(() => `${props.item.width} × ${props.item.height}`)
+
+/** 规范化帖子图片列表（兼容老数据单图与一帖多图 1-9 张） */
+const postImages = computed(() => {
+  if (props.item.images && props.item.images.length > 0) {
+    return props.item.images
+  }
+  return [
+    {
+      id: props.item.id,
+      sort_no: 0,
+      thumb_url: props.item.thumb_url,
+      raw_url: props.item.thumb_url,
+      width: props.item.width,
+      height: props.item.height,
+      orientation: props.item.orientation,
+      is_4k: props.item.is_4k,
+      size_bytes: 0,
+      mime: 'image/webp',
+    },
+  ]
+})
+
+const multiGridClass = computed(() => {
+  const n = postImages.value.length
+  if (n <= 4) return 'grid-cols-2 max-w-[520px]'
+  return 'grid-cols-3 max-w-[580px]'
+})
 
 /** 优先展示后端真实浏览量，后端字段就绪前平滑降级估算 */
 const viewsCount = computed(() => {
@@ -430,15 +457,17 @@ onUnmounted(() => {
         </RouterLink>
       </div>
 
-      <!-- 4. 壁纸主体展示框（点击直接大图灯箱检视） -->
+      <!-- 4. 壁纸主体展示框（单图大展台 / 2-4张双列 / 5-9张九宫格，点击打开灯箱并定位） -->
       <div>
+        <!-- 单图模式 -->
         <div
+          v-if="postImages.length === 1"
           class="group relative inline-block overflow-hidden rounded-xl border border-white/[0.08] bg-[#070709] cursor-zoom-in"
           :class="mediaFrameClass"
-          @click="emit('preview', item)"
+          @click="emit('preview', item, 0)"
         >
           <img
-            :src="item.thumb_url"
+            :src="postImages[0]!.thumb_url"
             :alt="item.title"
             loading="lazy"
             class="block w-full max-h-[460px] object-cover transition-transform duration-300 group-hover:scale-[1.015]"
@@ -467,6 +496,29 @@ onUnmounted(() => {
           >
             <Maximize2 class="h-3.5 w-3.5" />
           </span>
+        </div>
+
+        <!-- 多图宫格模式（2~9 张） -->
+        <div v-else class="grid gap-2" :class="multiGridClass">
+          <div
+            v-for="(img, idx) in postImages"
+            :key="img.id || idx"
+            class="group relative aspect-square overflow-hidden rounded-xl border border-white/[0.08] bg-[#070709] cursor-zoom-in"
+            @click="emit('preview', item, idx)"
+          >
+            <img
+              :src="img.thumb_url"
+              :alt="`${item.title} - ${idx + 1}`"
+              loading="lazy"
+              class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+            />
+            <span
+              v-if="img.is_4k"
+              class="pointer-events-none absolute top-2 left-2 inline-flex h-4 items-center rounded bg-black/80 border border-white/15 px-1 text-[9px] font-semibold text-amber-300"
+            >
+              4K
+            </span>
+          </div>
         </div>
       </div>
 
@@ -544,7 +596,7 @@ onUnmounted(() => {
               <button
                 type="button"
                 class="w-full flex items-center gap-2 rounded-lg px-2.5 py-2 text-left text-ink-muted hover:text-ink hover:bg-white/[0.07] transition-colors cursor-pointer"
-                @click="moreMenuOpen = false; emit('preview', item)"
+                @click="moreMenuOpen = false; emit('preview', item, 0)"
               >
                 <Maximize2 class="h-3.5 w-3.5" />
                 <span>全屏检视原图</span>

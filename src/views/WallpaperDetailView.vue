@@ -46,6 +46,7 @@ const notFound = ref(false)
 const likeLock = ref(false)
 const favLock = ref(false)
 const rawLoaded = ref(false)
+const activeImageIndex = ref(0)
 const lightboxOpen = ref(false)
 const deleteDialogOpen = ref(false)
 const deleting = ref(false)
@@ -54,15 +55,50 @@ const wallpaperId = computed(() => String(route.params.id ?? ''))
 const isOwner = computed(
   () => Boolean(wallpaper.value && authStore.user?.id === wallpaper.value.author.id),
 )
+const detailImages = computed(() => {
+  if (!wallpaper.value) return []
+  if (wallpaper.value.images && wallpaper.value.images.length > 0) {
+    return wallpaper.value.images
+  }
+  return [
+    {
+      id: wallpaper.value.id,
+      sort_no: 0,
+      thumb_url: wallpaper.value.thumb_url,
+      raw_url: wallpaper.value.raw_url,
+      width: wallpaper.value.width,
+      height: wallpaper.value.height,
+      orientation: wallpaper.value.orientation,
+      is_4k: wallpaper.value.is_4k,
+      size_bytes: wallpaper.value.size_bytes,
+      mime: wallpaper.value.mime,
+    },
+  ]
+})
+const currentImage = computed(() => detailImages.value[activeImageIndex.value] ?? detailImages.value[0] ?? null)
 const resolutionText = computed(() =>
-  wallpaper.value ? `${wallpaper.value.width} × ${wallpaper.value.height}` : '',
+  currentImage.value ? `${currentImage.value.width} × ${currentImage.value.height}` : '',
 )
+
+function selectDetailImage(idx: number): void {
+  if (idx === activeImageIndex.value) return
+  rawLoaded.value = false
+  activeImageIndex.value = idx
+}
+
+function stepDetailImage(delta: number): void {
+  const len = detailImages.value.length
+  if (len <= 1) return
+  rawLoaded.value = false
+  activeImageIndex.value = (activeImageIndex.value + delta + len) % len
+}
 
 async function loadDetail(): Promise<void> {
   if (!wallpaperId.value) return
   loading.value = true
   notFound.value = false
   rawLoaded.value = false
+  activeImageIndex.value = 0
   try {
     const detail = await wallpaperService.getWallpaperDetail(wallpaperId.value)
     wallpaper.value = detail
@@ -152,17 +188,18 @@ async function handleToggleFavorite(): Promise<void> {
 }
 
 function handleDownloadRaw(): void {
-  if (!wallpaper.value) return
-  const ext = wallpaper.value.raw_url.startsWith('data:image/svg')
+  if (!wallpaper.value || !currentImage.value) return
+  const img = currentImage.value
+  const ext = img.raw_url.startsWith('data:image/svg')
     ? 'svg'
-    : wallpaper.value.mime === 'image/png'
+    : img.mime === 'image/png'
       ? 'png'
-      : wallpaper.value.mime === 'image/jpeg'
+      : img.mime === 'image/jpeg'
         ? 'jpg'
         : 'webp'
   const link = document.createElement('a')
-  link.href = wallpaper.value.raw_url
-  link.download = `${wallpaper.value.title}-${wallpaper.value.width}x${wallpaper.value.height}.${ext}`
+  link.href = img.raw_url
+  link.download = `${wallpaper.value.title}-${activeImageIndex.value + 1}-${img.width}x${img.height}.${ext}`
   link.target = '_blank'
   link.rel = 'noopener noreferrer'
   document.body.appendChild(link)
@@ -285,14 +322,15 @@ onMounted(() => void loadDetail())
           class="group relative overflow-hidden rounded-xl border border-white/[0.07] bg-[#050506] flex items-center justify-center p-2 sm:p-4 min-h-[280px]"
         >
           <img
-            v-if="!rawLoaded && wallpaper.thumb_url"
-            :src="wallpaper.thumb_url"
+            v-if="!rawLoaded && currentImage?.thumb_url"
+            :src="currentImage.thumb_url"
             alt=""
             aria-hidden="true"
             class="max-h-[76vh] w-auto max-w-full rounded-lg object-contain blur-xs opacity-70"
           />
           <img
-            :src="wallpaper.raw_url"
+            v-if="currentImage"
+            :src="currentImage.raw_url"
             :alt="wallpaper.title"
             class="max-h-[76vh] w-auto max-w-full rounded-lg object-contain cursor-zoom-in transition-opacity duration-300"
             :class="rawLoaded ? 'opacity-100' : 'opacity-0 absolute'"
@@ -302,7 +340,13 @@ onMounted(() => void loadDetail())
 
           <div class="pointer-events-none absolute top-3.5 left-3.5 flex items-center gap-1.5">
             <span
-              v-if="wallpaper.is_4k"
+              v-if="detailImages.length > 1"
+              class="inline-flex h-6 items-center rounded bg-black/80 border border-white/15 px-2 text-[11px] font-semibold tabular-nums text-white"
+            >
+              {{ activeImageIndex + 1 }} / {{ detailImages.length }}
+            </span>
+            <span
+              v-if="currentImage?.is_4k"
               class="inline-flex h-6 items-center rounded bg-black/80 border border-white/15 px-2 text-[11px] font-semibold tracking-wider text-amber-300"
             >
               4K
@@ -322,6 +366,27 @@ onMounted(() => void loadDetail())
           >
             <Maximize2 class="h-3.5 w-3.5" />
             <span>全屏检视</span>
+          </button>
+        </div>
+
+        <!-- 多图缩略图切换条（当帖子含多张壁纸时展示） -->
+        <div
+          v-if="detailImages.length > 1"
+          class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1"
+        >
+          <button
+            v-for="(img, idx) in detailImages"
+            :key="img.id || idx"
+            type="button"
+            class="relative h-16 w-24 shrink-0 overflow-hidden rounded-lg border transition-all cursor-pointer"
+            :class="
+              idx === activeImageIndex
+                ? 'border-ink ring-1 ring-ink/60 opacity-100'
+                : 'border-white/[0.1] opacity-60 hover:opacity-95'
+            "
+            @click="selectDetailImage(idx)"
+          >
+            <img :src="img.thumb_url" :alt="`${wallpaper.title} - ${idx + 1}`" class="h-full w-full object-cover" />
           </button>
         </div>
 
@@ -509,13 +574,17 @@ onMounted(() => void loadDetail())
 
     <!-- 全屏灯箱预览 -->
     <WallpaperLightbox
-      v-if="wallpaper"
+      v-if="wallpaper && currentImage"
       :open="lightboxOpen"
-      :src="wallpaper.raw_url"
+      :src="currentImage.raw_url"
       :title="wallpaper.title"
       :resolution="resolutionText"
+      :current-index="activeImageIndex"
+      :total="detailImages.length"
       @close="lightboxOpen = false"
       @download="handleDownloadRaw"
+      @prev="stepDetailImage(-1)"
+      @next="stepDetailImage(1)"
     />
 
     <!-- 删除作品二次确认 -->

@@ -482,7 +482,8 @@ class MockEngine {
     if (!category) {
       throw new ApiError(ErrorCode.CATEGORY_OR_TAG_INVALID, '分类不存在', 400)
     }
-    const uploaded = this.pendingUploads.get(req.object_key)
+    const firstKey = req.object_keys?.[0] ?? req.object_key ?? ''
+    const uploaded = this.pendingUploads.get(firstKey)
     if (!uploaded) {
       throw new ApiError(ErrorCode.UPLOAD_INVALID, '上传文件不存在或核验未通过', 400)
     }

@@ -7,7 +7,7 @@ import { interactionService } from '@/services/interaction'
 import { wallpaperService } from '@/services/wallpaper'
 import { useFeedStore } from '@/stores/feed'
 import { useToastStore } from '@/stores/toast'
-import type { WallpaperSummary } from '@/types/api'
+import type { WallpaperImageItem, WallpaperSummary } from '@/types/api'
 
 withDefaults(
   defineProps<{
@@ -34,35 +34,76 @@ const feedStore = useFeedStore()
 const toast = useToastStore()
 
 const previewItem = ref<WallpaperSummary | null>(null)
-const previewSrc = ref('')
-const previewMime = ref('image/webp')
+const previewImages = ref<WallpaperImageItem[]>([])
+const previewIndex = ref(0)
 
-const previewResolution = computed(() =>
-  previewItem.value ? `${previewItem.value.width} × ${previewItem.value.height}` : '',
+const activePreviewImage = computed(() => previewImages.value[previewIndex.value] ?? null)
+const previewSrc = computed(
+  () => activePreviewImage.value?.raw_url || activePreviewImage.value?.thumb_url || previewItem.value?.thumb_url || '',
 )
+const previewResolution = computed(() => {
+  const img = activePreviewImage.value
+  if (img) return `${img.width} × ${img.height}`
+  return previewItem.value ? `${previewItem.value.width} × ${previewItem.value.height}` : ''
+})
 
-async function handlePreview(item: WallpaperSummary): Promise<void> {
+async function handlePreview(item: WallpaperSummary, index: number): Promise<void> {
   previewItem.value = item
-  previewSrc.value = item.thumb_url
-  previewMime.value = 'image/webp'
-  try {
-    const detail = await wallpaperService.getWallpaperDetail(item.id)
-    if (previewItem.value?.id === item.id) {
-      previewSrc.value = detail.raw_url
-      previewMime.value = detail.mime
-    }
-  } catch {
-    // 若详情接口偶发失败，保持缩略图灯箱可读不中断
+  if (item.images && item.images.length > 0) {
+    previewImages.value = item.images
+  } else {
+    previewImages.value = [
+      {
+        id: item.id,
+        sort_no: 0,
+        thumb_url: item.thumb_url,
+        raw_url: item.thumb_url,
+        width: item.width,
+        height: item.height,
+        orientation: item.orientation,
+        is_4k: item.is_4k,
+        size_bytes: 0,
+        mime: 'image/webp',
+      },
+    ]
   }
+  previewIndex.value = Math.max(0, Math.min(index, previewImages.value.length - 1))
+
+  // 若列表未携带 raw_url，异步拉取详情补全原图地址
+  if (!activePreviewImage.value?.raw_url || activePreviewImage.value.raw_url === activePreviewImage.value.thumb_url) {
+    try {
+      const detail = await wallpaperService.getWallpaperDetail(item.id)
+      if (previewItem.value?.id === item.id && detail.images && detail.images.length > 0) {
+        previewImages.value = detail.images
+      }
+    } catch {
+      // 保持缩略图可读
+    }
+  }
+}
+
+function handlePrev(): void {
+  if (previewImages.value.length <= 1) return
+  previewIndex.value = (previewIndex.value - 1 + previewImages.value.length) % previewImages.value.length
+}
+
+function handleNext(): void {
+  if (previewImages.value.length <= 1) return
+  previewIndex.value = (previewIndex.value + 1) % previewImages.value.length
 }
 
 function handleLightboxDownload(): void {
   if (!previewItem.value || !previewSrc.value) return
   const item = previewItem.value
-  const ext = previewMime.value === 'image/png' ? 'png' : previewMime.value === 'image/jpeg' ? 'jpg' : 'webp'
+  const img = activePreviewImage.value
+  const mime = img?.mime || 'image/webp'
+  const ext = mime === 'image/png' ? 'png' : mime === 'image/jpeg' ? 'jpg' : 'webp'
+  const w = img?.width ?? item.width
+  const h = img?.height ?? item.height
+
   const link = document.createElement('a')
   link.href = previewSrc.value
-  link.download = `${item.title}-${item.width}x${item.height}.${ext}`
+  link.download = `${item.title}-${previewIndex.value + 1}-${w}x${h}.${ext}`
   link.target = '_blank'
   link.rel = 'noopener noreferrer'
   document.body.appendChild(link)
@@ -137,15 +178,19 @@ function handleLightboxDownload(): void {
       </div>
     </template>
 
-    <!-- 全屏灯箱预览 -->
+    <!-- 全屏灯箱预览（支持多图左右切换） -->
     <WallpaperLightbox
       v-if="previewItem"
       :open="Boolean(previewItem)"
       :src="previewSrc"
       :title="previewItem.title"
       :resolution="previewResolution"
+      :current-index="previewIndex"
+      :total="previewImages.length"
       @close="previewItem = null"
       @download="handleLightboxDownload"
+      @prev="handlePrev"
+      @next="handleNext"
     />
   </div>
 </template>

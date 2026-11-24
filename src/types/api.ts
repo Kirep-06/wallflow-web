@@ -136,18 +136,32 @@ export interface WallpaperAuthor {
   avatar_url: string
 }
 
+export interface WallpaperImageItem {
+  id: string
+  sort_no: number
+  thumb_url: string
+  raw_url: string
+  width: number
+  height: number
+  orientation: WallpaperOrientation
+  is_4k: boolean
+  size_bytes: number
+  mime: string
+}
+
 export interface CreateWallpaperRequest {
   title: string
   description?: string
   category_id: string
   tags?: string[]
-  object_key: string
+  object_key?: string
+  object_keys?: string[]
 }
 
 export interface WallpaperSummary {
   id: string
   title: string
-  /** 帖子描述（后端列表接口补齐后自动展示） */
+  /** 帖子描述 */
   description?: string
   thumb_url: string
   width: number
@@ -163,6 +177,7 @@ export interface WallpaperSummary {
   is_liked: boolean
   is_favorited: boolean
   category: CategoryItem
+  images?: WallpaperImageItem[]
   author: WallpaperAuthor
   created_at: string
 }

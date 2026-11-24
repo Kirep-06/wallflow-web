@@ -1,17 +1,21 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref, watch } from 'vue'
-import { Download, Eye, EyeOff, Maximize2, Minimize2, X } from 'lucide-vue-next'
+import { ChevronLeft, ChevronRight, Download, Eye, EyeOff, Maximize2, Minimize2, X } from 'lucide-vue-next'
 
 const props = defineProps<{
   open: boolean
   src: string
   title: string
   resolution: string
+  currentIndex?: number
+  total?: number
 }>()
 
 const emit = defineEmits<{
   close: []
   download: []
+  prev: []
+  next: []
 }>()
 
 const zoomActual = ref(false)
@@ -93,6 +97,10 @@ function onKeyDown(e: KeyboardEvent): void {
     emit('close')
   } else if (e.key === 'h' || e.key === 'H') {
     chromeHidden.value = !chromeHidden.value
+  } else if (e.key === 'ArrowLeft' && (props.total ?? 1) > 1) {
+    emit('prev')
+  } else if (e.key === 'ArrowRight' && (props.total ?? 1) > 1) {
+    emit('next')
   }
 }
 
@@ -129,6 +137,9 @@ onUnmounted(() => {
           <div class="min-w-0">
             <p class="truncate text-sm font-medium text-ink">{{ title }}</p>
             <p class="text-xs tabular-nums text-ink-subtle">
+              <span v-if="(total ?? 1) > 1" class="mr-2 font-medium text-ink">
+                {{ (currentIndex ?? 0) + 1 }} / {{ total }}
+              </span>
               {{ resolution }}
               <span v-if="zoomActual" class="ml-1.5 text-ink-muted">· 100% 原图（可拖拽平移）</span>
             </p>
@@ -217,6 +228,26 @@ onUnmounted(() => {
             "
             @click="handleImageClick"
           />
+
+          <!-- 多图左右切换按钮 -->
+          <button
+            v-if="(total ?? 1) > 1 && !zoomActual"
+            type="button"
+            aria-label="上一张"
+            class="fixed left-4 top-1/2 -translate-y-1/2 z-10 h-11 w-11 rounded-full border border-white/15 bg-black/70 text-white hover:bg-black flex items-center justify-center transition-colors cursor-pointer"
+            @click.stop="emit('prev')"
+          >
+            <ChevronLeft class="h-5 w-5" />
+          </button>
+          <button
+            v-if="(total ?? 1) > 1 && !zoomActual"
+            type="button"
+            aria-label="下一张"
+            class="fixed right-4 top-1/2 -translate-y-1/2 z-10 h-11 w-11 rounded-full border border-white/15 bg-black/70 text-white hover:bg-black flex items-center justify-center transition-colors cursor-pointer"
+            @click.stop="emit('next')"
+          >
+            <ChevronRight class="h-5 w-5" />
+          </button>
         </div>
       </div>
     </Transition>
