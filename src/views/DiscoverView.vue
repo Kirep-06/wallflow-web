@@ -1,14 +1,13 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ArrowUp, Hash, ImagePlus, LayoutGrid, LayoutList, SlidersHorizontal, X } from 'lucide-vue-next'
+import { ArrowUp, Hash, ImagePlus, SlidersHorizontal, X } from 'lucide-vue-next'
 import { ApiError, ErrorCode, getFriendlyErrorMessage } from '@/api/errors'
 import EmptyState from '@/components/common/EmptyState.vue'
 import UserAvatar from '@/components/common/UserAvatar.vue'
 import CommunityFeed from '@/components/wallpaper/CommunityFeed.vue'
 import CommunityHotSidebar from '@/components/wallpaper/CommunityHotSidebar.vue'
 import CommunityLeftSidebar from '@/components/wallpaper/CommunityLeftSidebar.vue'
-import WallpaperGrid from '@/components/wallpaper/WallpaperGrid.vue'
 import { wallpaperService } from '@/services/wallpaper'
 import { useAuthStore } from '@/stores/auth'
 import { useFeedStore } from '@/stores/feed'
@@ -32,20 +31,6 @@ const loadError = ref('')
 const activeCategoryId = ref('')
 const activeTagId = ref('')
 const tagsPanelOpen = ref(false)
-
-/** 视图模式：默认社区帖子流（feed），支持切回瀑布流图墙（grid） */
-const VIEW_MODE_KEY = 'wallflow_discover_view'
-const savedView = typeof window !== 'undefined' ? window.localStorage.getItem(VIEW_MODE_KEY) : null
-const viewMode = ref<'feed' | 'grid'>(savedView === 'grid' ? 'grid' : 'feed')
-
-function setViewMode(mode: 'feed' | 'grid'): void {
-  viewMode.value = mode
-  try {
-    window.localStorage.setItem(VIEW_MODE_KEY, mode)
-  } catch {
-    // 忽略无痕模式存储限制
-  }
-}
 
 const activeCategoryName = computed(
   () => feedStore.categories.find((c) => c.id === activeCategoryId.value)?.name ?? '',
@@ -175,11 +160,8 @@ onMounted(async () => {
   <section class="gallery-container py-4 sm:py-5">
     <h1 class="sr-only">发现精选壁纸</h1>
 
-    <!-- 顶部横向筛选条（图墙模式全端展示；帖子模式仅中小屏展示，桌面端由左侧栏承载） -->
-    <div
-      class="mb-5 space-y-2.5"
-      :class="viewMode === 'feed' ? 'lg:hidden' : ''"
-    >
+    <!-- 顶部横向筛选条（仅中小屏展示，桌面端由左侧双分栏承载） -->
+    <div class="mb-5 space-y-2.5 lg:hidden">
       <div class="flex items-center justify-between gap-3 border-b border-white/[0.06] pb-3">
         <!-- 分类横向流 -->
         <div class="flex items-center gap-1 overflow-x-auto no-scrollbar min-w-0">
@@ -239,42 +221,6 @@ onMounted(async () => {
             <SlidersHorizontal class="h-3.5 w-3.5" />
             <span>标签</span>
           </button>
-
-          <!-- 视图模式切换：社区帖子流 / 画廊瀑布流 -->
-          <div
-            class="inline-flex items-center h-8 rounded-md border border-white/[0.08] bg-white/[0.03] p-0.5"
-            role="group"
-            aria-label="切换浏览模式"
-          >
-            <button
-              type="button"
-              title="社区帖子模式"
-              class="inline-flex items-center gap-1 h-7 rounded px-2 text-xs font-medium transition-colors cursor-pointer"
-              :class="
-                viewMode === 'feed'
-                  ? 'bg-ink text-canvas'
-                  : 'text-ink-muted hover:text-ink'
-              "
-              @click="setViewMode('feed')"
-            >
-              <LayoutList class="h-3.5 w-3.5" />
-              <span class="hidden sm:inline">帖子</span>
-            </button>
-            <button
-              type="button"
-              title="画廊图墙模式"
-              class="inline-flex items-center gap-1 h-7 rounded px-2 text-xs font-medium transition-colors cursor-pointer"
-              :class="
-                viewMode === 'grid'
-                  ? 'bg-ink text-canvas'
-                  : 'text-ink-muted hover:text-ink'
-              "
-              @click="setViewMode('grid')"
-            >
-              <LayoutGrid class="h-3.5 w-3.5" />
-              <span class="hidden sm:inline">图墙</span>
-            </button>
-          </div>
         </div>
       </div>
 
@@ -304,9 +250,8 @@ onMounted(async () => {
       </div>
     </div>
 
-    <!-- 模式 A：三栏壁纸社区布局（左：分类|标签双栏 | 中：帖子流 | 右：TopN 热榜） -->
+    <!-- 三栏壁纸社区布局（左：分类|标签双栏 | 中：帖子流 | 右：TopN 热榜） -->
     <div
-      v-if="viewMode === 'feed'"
       class="grid grid-cols-1 lg:grid-cols-[316px_minmax(0,1fr)_252px] xl:grid-cols-[356px_minmax(0,1fr)_296px] gap-5 xl:gap-6 items-start"
     >
       <!-- 左侧：分类 & 热门标签双分栏通到底（桌面端吸顶） -->
@@ -335,51 +280,22 @@ onMounted(async () => {
 
       <!-- 中间：发帖引导 + 当前筛选状态 + 社区帖子流 -->
       <div class="min-w-0 space-y-4">
-        <!-- 桌面端顶部轻量控制行：当前筛选 + 视图模式切换 -->
-        <div class="hidden lg:flex items-center justify-between gap-3">
-          <div class="flex items-center gap-2 min-w-0">
-            <span class="text-sm font-semibold text-ink">
-              {{
-                activeTagName
-                  ? `#${activeTagName}`
-                  : activeCategoryName
-                    ? activeCategoryName
-                    : '社区动态'
-              }}
-            </span>
-            <button
-              v-if="hasActiveFilter"
-              type="button"
-              class="inline-flex items-center gap-1 h-6 rounded-full border border-white/[0.12] bg-white/[0.06] px-2 text-[11px] text-ink-muted hover:text-ink transition-colors cursor-pointer"
-              @click="resetFilters"
-            >
-              <span>清除筛选</span>
-              <X class="h-3 w-3" />
-            </button>
-          </div>
-
-          <div
-            class="inline-flex items-center h-8 rounded-lg border border-white/[0.08] bg-surface p-0.5"
-            role="group"
-            aria-label="切换浏览模式"
+        <!-- 桌面端当前筛选提示（仅在选中分类或标签时显示） -->
+        <div
+          v-if="hasActiveFilter"
+          class="hidden lg:flex items-center justify-between gap-3 px-1"
+        >
+          <span class="text-sm font-semibold text-ink">
+            {{ activeTagName ? `#${activeTagName}` : activeCategoryName }}
+          </span>
+          <button
+            type="button"
+            class="inline-flex items-center gap-1 h-6 rounded-full border border-white/[0.12] bg-white/[0.06] px-2.5 text-[11px] text-ink-muted hover:text-ink transition-colors cursor-pointer"
+            @click="resetFilters"
           >
-            <button
-              type="button"
-              class="inline-flex items-center gap-1 h-7 rounded-md px-2.5 text-xs font-medium bg-ink text-canvas cursor-pointer"
-              @click="setViewMode('feed')"
-            >
-              <LayoutList class="h-3.5 w-3.5" />
-              <span>帖子</span>
-            </button>
-            <button
-              type="button"
-              class="inline-flex items-center gap-1 h-7 rounded-md px-2.5 text-xs font-medium text-ink-muted hover:text-ink transition-colors cursor-pointer"
-              @click="setViewMode('grid')"
-            >
-              <LayoutGrid class="h-3.5 w-3.5" />
-              <span>图墙</span>
-            </button>
-          </div>
+            <span>清除筛选</span>
+            <X class="h-3 w-3" />
+          </button>
         </div>
 
         <!-- 社区发帖快捷入口 -->
@@ -457,51 +373,5 @@ onMounted(async () => {
       <!-- 右侧：TopN 帖子热榜（桌面端吸顶且可独立滚动） -->
       <CommunityHotSidebar class="hidden lg:flex lg:sticky lg:top-[72px]" />
     </div>
-
-    <!-- 模式 B：全宽画廊瀑布流图墙 -->
-    <template v-else>
-      <EmptyState
-        v-if="!loading && loadError && items.length === 0"
-        title="壁纸加载失败"
-        :description="loadError"
-      >
-        <template #action>
-          <button
-            type="button"
-            class="h-9 rounded-md bg-ink px-5 text-sm font-medium text-canvas hover:bg-white transition-colors cursor-pointer"
-            @click="fetchFirstPage"
-          >
-            重新加载
-          </button>
-        </template>
-      </EmptyState>
-
-      <EmptyState
-        v-else-if="!loading && items.length === 0"
-        title="当前筛选下暂无壁纸"
-        description="换一个分类或标签试试，或者查看全站全部壁纸。"
-      >
-        <template #action>
-          <button
-            type="button"
-            class="h-9 rounded-md bg-ink px-5 text-sm font-medium text-canvas hover:bg-white transition-colors cursor-pointer"
-            @click="resetFilters"
-          >
-            查看全部壁纸
-          </button>
-        </template>
-      </EmptyState>
-
-      <WallpaperGrid
-        v-else
-        :items="items"
-        :loading="loading"
-        :loading-more="loadingMore"
-        :has-more="hasMore"
-        end-text="已展示当前筛选下的全部壁纸"
-        @load-more="handleLoadMore"
-        @update-item="handleUpdateItem"
-      />
-    </template>
   </section>
 </template>
