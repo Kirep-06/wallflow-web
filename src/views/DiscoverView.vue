@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { Hash, SlidersHorizontal, X } from 'lucide-vue-next'
+import { Hash, ImagePlus, LayoutGrid, LayoutList, SlidersHorizontal, X } from 'lucide-vue-next'
 import { ApiError, ErrorCode, getFriendlyErrorMessage } from '@/api/errors'
 import EmptyState from '@/components/common/EmptyState.vue'
+import UserAvatar from '@/components/common/UserAvatar.vue'
+import CommunityFeed from '@/components/wallpaper/CommunityFeed.vue'
 import WallpaperGrid from '@/components/wallpaper/WallpaperGrid.vue'
 import { wallpaperService } from '@/services/wallpaper'
 import { useAuthStore } from '@/stores/auth'
@@ -28,6 +30,20 @@ const loadError = ref('')
 const activeCategoryId = ref('')
 const activeTagId = ref('')
 const tagsPanelOpen = ref(false)
+
+/** 视图模式：默认社区帖子流（feed），支持切回瀑布流图墙（grid） */
+const VIEW_MODE_KEY = 'wallflow_discover_view'
+const savedView = typeof window !== 'undefined' ? window.localStorage.getItem(VIEW_MODE_KEY) : null
+const viewMode = ref<'feed' | 'grid'>(savedView === 'grid' ? 'grid' : 'feed')
+
+function setViewMode(mode: 'feed' | 'grid'): void {
+  viewMode.value = mode
+  try {
+    window.localStorage.setItem(VIEW_MODE_KEY, mode)
+  } catch {
+    // 忽略无痕模式存储限制
+  }
+}
 
 const activeCategoryName = computed(
   () => feedStore.categories.find((c) => c.id === activeCategoryId.value)?.name ?? '',
@@ -214,6 +230,42 @@ onMounted(async () => {
             <SlidersHorizontal class="h-3.5 w-3.5" />
             <span>标签</span>
           </button>
+
+          <!-- 视图模式切换：社区帖子流 / 画廊瀑布流 -->
+          <div
+            class="inline-flex items-center h-8 rounded-md border border-white/[0.08] bg-white/[0.03] p-0.5"
+            role="group"
+            aria-label="切换浏览模式"
+          >
+            <button
+              type="button"
+              title="社区帖子模式"
+              class="inline-flex items-center gap-1 h-7 rounded px-2 text-xs font-medium transition-colors cursor-pointer"
+              :class="
+                viewMode === 'feed'
+                  ? 'bg-ink text-canvas'
+                  : 'text-ink-muted hover:text-ink'
+              "
+              @click="setViewMode('feed')"
+            >
+              <LayoutList class="h-3.5 w-3.5" />
+              <span class="hidden sm:inline">帖子</span>
+            </button>
+            <button
+              type="button"
+              title="画廊图墙模式"
+              class="inline-flex items-center gap-1 h-7 rounded px-2 text-xs font-medium transition-colors cursor-pointer"
+              :class="
+                viewMode === 'grid'
+                  ? 'bg-ink text-canvas'
+                  : 'text-ink-muted hover:text-ink'
+              "
+              @click="setViewMode('grid')"
+            >
+              <LayoutGrid class="h-3.5 w-3.5" />
+              <span class="hidden sm:inline">图墙</span>
+            </button>
+          </div>
         </div>
       </div>
 
@@ -241,6 +293,34 @@ onMounted(async () => {
           #{{ tag.name }}
         </button>
       </div>
+    </div>
+
+    <!-- 社区发帖快捷入口（仅社区帖子模式显示） -->
+    <div
+      v-if="viewMode === 'feed'"
+      class="max-w-[760px] mx-auto mb-5"
+    >
+      <RouterLink
+        to="/upload"
+        class="group flex items-center justify-between gap-3 rounded-2xl border border-white/[0.07] bg-surface px-4 py-3 sm:px-5 sm:py-3.5 hover:border-white/[0.14] hover:bg-surface-elevated transition-colors"
+      >
+        <div class="flex items-center gap-3 min-w-0">
+          <UserAvatar
+            :src="authStore.user?.avatar_url"
+            :name="authStore.user?.nickname || '我'"
+            size="sm"
+          />
+          <span class="text-sm text-ink-subtle group-hover:text-ink-muted transition-colors truncate">
+            分享你珍藏的高清壁纸，配一句心情发条帖子...
+          </span>
+        </div>
+        <span
+          class="shrink-0 inline-flex items-center gap-1.5 h-8 rounded-full bg-ink px-3.5 text-xs font-semibold text-canvas group-hover:bg-white transition-colors"
+        >
+          <ImagePlus class="h-3.5 w-3.5" />
+          <span>发帖</span>
+        </span>
+      </RouterLink>
     </div>
 
     <!-- 加载失败态 -->
@@ -277,16 +357,29 @@ onMounted(async () => {
       </template>
     </EmptyState>
 
-    <!-- 瀑布流 -->
-    <WallpaperGrid
-      v-else
-      :items="items"
-      :loading="loading"
-      :loading-more="loadingMore"
-      :has-more="hasMore"
-      end-text="已展示当前筛选下的全部壁纸"
-      @load-more="handleLoadMore"
-      @update-item="handleUpdateItem"
-    />
+    <!-- 社区帖子流（默认） / 瀑布流图墙 -->
+    <template v-else>
+      <CommunityFeed
+        v-if="viewMode === 'feed'"
+        :items="items"
+        :loading="loading"
+        :loading-more="loadingMore"
+        :has-more="hasMore"
+        end-text="已展示当前筛选下的全部社区帖子"
+        @load-more="handleLoadMore"
+        @update-item="handleUpdateItem"
+      />
+
+      <WallpaperGrid
+        v-else
+        :items="items"
+        :loading="loading"
+        :loading-more="loadingMore"
+        :has-more="hasMore"
+        end-text="已展示当前筛选下的全部壁纸"
+        @load-more="handleLoadMore"
+        @update-item="handleUpdateItem"
+      />
+    </template>
   </section>
 </template>
