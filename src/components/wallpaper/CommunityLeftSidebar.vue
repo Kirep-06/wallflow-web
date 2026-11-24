@@ -45,7 +45,7 @@ function rankClass(index: number): string {
 
 <template>
   <aside
-    class="rounded-2xl border border-white/[0.07] bg-surface h-[calc(100vh-92px)] max-h-[760px] overflow-hidden grid grid-cols-[124px_minmax(0,1fr)] xl:grid-cols-[136px_minmax(0,1fr)]"
+    class="flex-1 min-h-0 rounded-2xl border border-white/[0.07] bg-surface overflow-hidden grid grid-cols-[124px_minmax(0,1fr)] xl:grid-cols-[136px_minmax(0,1fr)]"
   >
     <!-- 左子栏：分类导航（独立滚动） -->
     <div

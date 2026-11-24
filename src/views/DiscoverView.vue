@@ -8,6 +8,7 @@ import UserAvatar from '@/components/common/UserAvatar.vue'
 import CommunityFeed from '@/components/wallpaper/CommunityFeed.vue'
 import CommunityHotSidebar from '@/components/wallpaper/CommunityHotSidebar.vue'
 import CommunityLeftSidebar from '@/components/wallpaper/CommunityLeftSidebar.vue'
+import CommunityUserCard from '@/components/wallpaper/CommunityUserCard.vue'
 import WallpaperGrid from '@/components/wallpaper/WallpaperGrid.vue'
 import { wallpaperService } from '@/services/wallpaper'
 import { useAuthStore } from '@/stores/auth'
@@ -305,17 +306,19 @@ onMounted(async () => {
       v-if="viewMode === 'feed'"
       class="grid grid-cols-1 lg:grid-cols-[316px_minmax(0,1fr)_252px] xl:grid-cols-[356px_minmax(0,1fr)_296px] gap-5 xl:gap-6 items-start"
     >
-      <!-- 左侧：分类 & 热门标签双分栏（桌面端吸顶且各自独立滚动） -->
-      <CommunityLeftSidebar
-        class="hidden lg:grid lg:sticky lg:top-[72px]"
-        :categories="feedStore.categories"
-        :hot-tags="feedStore.hotTags"
-        :active-category-id="activeCategoryId"
-        :active-tag-id="activeTagId"
-        @select-category="selectCategory"
-        @select-tag="selectTag"
-        @reset="resetFilters"
-      />
+      <!-- 左侧：分类 & 热门标签双分栏 + 左下角我的社区名片（桌面端吸顶） -->
+      <div class="hidden lg:flex lg:flex-col lg:sticky lg:top-[72px] h-[calc(100vh-92px)] gap-3.5">
+        <CommunityLeftSidebar
+          :categories="feedStore.categories"
+          :hot-tags="feedStore.hotTags"
+          :active-category-id="activeCategoryId"
+          :active-tag-id="activeTagId"
+          @select-category="selectCategory"
+          @select-tag="selectTag"
+          @reset="resetFilters"
+        />
+        <CommunityUserCard />
+      </div>
 
       <!-- 中间：发帖引导 + 当前筛选状态 + 社区帖子流 -->
       <div class="min-w-0 space-y-4">
