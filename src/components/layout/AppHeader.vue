@@ -107,7 +107,7 @@ onUnmounted(() => {
               <circle cx="17.2" cy="6.6" r="1.8" fill="currentColor" opacity="0.65" />
             </svg>
           </span>
-          <span class="text-[15px] font-semibold tracking-tight leading-none">柔风壁纸</span>
+          <span class="text-[15px] font-semibold tracking-tight leading-none">柔风视觉</span>
         </RouterLink>
 
         <nav class="hidden md:flex items-center gap-1">
