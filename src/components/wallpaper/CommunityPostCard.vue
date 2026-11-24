@@ -356,9 +356,15 @@ onUnmounted(() => {
               </span>
               <RouterLink
                 :to="{ path: '/', query: { category_id: item.category.id } }"
-                class="inline-flex items-center rounded-full border border-white/[0.09] bg-white/[0.05] px-2.5 py-0.5 text-[11px] font-medium text-ink-muted hover:text-ink hover:border-white/20 transition-colors"
+                class="inline-flex items-center gap-1 rounded-full border border-white/[0.09] bg-white/[0.05] px-2.5 py-0.5 text-[11px] font-medium text-ink-muted hover:text-ink hover:border-white/20 transition-colors"
               >
-                {{ item.category.name }}
+                <img
+                  v-if="item.category.icon_url"
+                  :src="item.category.icon_url"
+                  alt=""
+                  class="h-3.5 w-3.5 rounded-full object-cover"
+                />
+                <span>{{ item.category.name }}</span>
               </RouterLink>
             </div>
             <p class="mt-1 text-xs text-ink-subtle truncate max-w-[240px] sm:max-w-[380px]">

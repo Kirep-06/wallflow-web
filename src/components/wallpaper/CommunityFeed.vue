@@ -78,7 +78,7 @@ function handleLightboxDownload(): void {
 </script>
 
 <template>
-  <div class="max-w-[760px] mx-auto space-y-5">
+  <div class="w-full space-y-5">
     <!-- 骨架屏 -->
     <template v-if="loading && items.length === 0">
       <div

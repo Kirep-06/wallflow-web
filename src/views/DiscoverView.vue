@@ -6,6 +6,8 @@ import { ApiError, ErrorCode, getFriendlyErrorMessage } from '@/api/errors'
 import EmptyState from '@/components/common/EmptyState.vue'
 import UserAvatar from '@/components/common/UserAvatar.vue'
 import CommunityFeed from '@/components/wallpaper/CommunityFeed.vue'
+import CommunityHotSidebar from '@/components/wallpaper/CommunityHotSidebar.vue'
+import CommunityLeftSidebar from '@/components/wallpaper/CommunityLeftSidebar.vue'
 import WallpaperGrid from '@/components/wallpaper/WallpaperGrid.vue'
 import { wallpaperService } from '@/services/wallpaper'
 import { useAuthStore } from '@/stores/auth'
@@ -169,8 +171,11 @@ onMounted(async () => {
   <section class="gallery-container py-4 sm:py-5">
     <h1 class="sr-only">发现精选壁纸</h1>
 
-    <!-- 单行紧凑画廊筛选条 -->
-    <div class="mb-5 space-y-2.5">
+    <!-- 顶部横向筛选条（图墙模式全端展示；帖子模式仅中小屏展示，桌面端由左侧栏承载） -->
+    <div
+      class="mb-5 space-y-2.5"
+      :class="viewMode === 'feed' ? 'lg:hidden' : ''"
+    >
       <div class="flex items-center justify-between gap-3 border-b border-white/[0.06] pb-3">
         <!-- 分类横向流 -->
         <div class="flex items-center gap-1 overflow-x-auto no-scrollbar min-w-0">
@@ -202,7 +207,7 @@ onMounted(async () => {
           </button>
         </div>
 
-        <!-- 右侧：标签筛选开关与当前筛选状态 -->
+        <!-- 右侧：标签筛选开关与视图切换 -->
         <div class="flex shrink-0 items-center gap-1.5">
           <button
             v-if="hasActiveFilter"
@@ -295,80 +300,181 @@ onMounted(async () => {
       </div>
     </div>
 
-    <!-- 社区发帖快捷入口（仅社区帖子模式显示） -->
+    <!-- 模式 A：三栏壁纸社区布局（左：分类与标签 | 中：帖子流 | 右：TopN 热榜） -->
     <div
       v-if="viewMode === 'feed'"
-      class="max-w-[760px] mx-auto mb-5"
+      class="grid grid-cols-1 lg:grid-cols-[240px_minmax(0,1fr)_288px] xl:grid-cols-[260px_minmax(0,1fr)_320px] gap-5 xl:gap-6 items-start"
     >
-      <RouterLink
-        to="/upload"
-        class="group flex items-center justify-between gap-3 rounded-2xl border border-white/[0.07] bg-surface px-4 py-3 sm:px-5 sm:py-3.5 hover:border-white/[0.14] hover:bg-surface-elevated transition-colors"
-      >
-        <div class="flex items-center gap-3 min-w-0">
-          <UserAvatar
-            :src="authStore.user?.avatar_url"
-            :name="authStore.user?.nickname || '我'"
-            size="sm"
-          />
-          <span class="text-sm text-ink-subtle group-hover:text-ink-muted transition-colors truncate">
-            分享你珍藏的高清壁纸，配一句心情发条帖子...
-          </span>
+      <!-- 左侧：分类 & 热门标签（桌面端吸顶且可独立滚动） -->
+      <CommunityLeftSidebar
+        class="hidden lg:flex lg:sticky lg:top-[72px]"
+        :categories="feedStore.categories"
+        :hot-tags="feedStore.hotTags"
+        :active-category-id="activeCategoryId"
+        :active-tag-id="activeTagId"
+        @select-category="selectCategory"
+        @select-tag="selectTag"
+        @reset="resetFilters"
+      />
+
+      <!-- 中间：发帖引导 + 当前筛选状态 + 社区帖子流 -->
+      <div class="min-w-0 space-y-4">
+        <!-- 桌面端顶部轻量控制行：当前筛选 + 视图模式切换 -->
+        <div class="hidden lg:flex items-center justify-between gap-3">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="text-sm font-semibold text-ink">
+              {{
+                activeTagName
+                  ? `#${activeTagName}`
+                  : activeCategoryName
+                    ? activeCategoryName
+                    : '社区动态'
+              }}
+            </span>
+            <button
+              v-if="hasActiveFilter"
+              type="button"
+              class="inline-flex items-center gap-1 h-6 rounded-full border border-white/[0.12] bg-white/[0.06] px-2 text-[11px] text-ink-muted hover:text-ink transition-colors cursor-pointer"
+              @click="resetFilters"
+            >
+              <span>清除筛选</span>
+              <X class="h-3 w-3" />
+            </button>
+          </div>
+
+          <div
+            class="inline-flex items-center h-8 rounded-lg border border-white/[0.08] bg-surface p-0.5"
+            role="group"
+            aria-label="切换浏览模式"
+          >
+            <button
+              type="button"
+              class="inline-flex items-center gap-1 h-7 rounded-md px-2.5 text-xs font-medium bg-ink text-canvas cursor-pointer"
+              @click="setViewMode('feed')"
+            >
+              <LayoutList class="h-3.5 w-3.5" />
+              <span>帖子</span>
+            </button>
+            <button
+              type="button"
+              class="inline-flex items-center gap-1 h-7 rounded-md px-2.5 text-xs font-medium text-ink-muted hover:text-ink transition-colors cursor-pointer"
+              @click="setViewMode('grid')"
+            >
+              <LayoutGrid class="h-3.5 w-3.5" />
+              <span>图墙</span>
+            </button>
+          </div>
         </div>
-        <span
-          class="shrink-0 inline-flex items-center gap-1.5 h-8 rounded-full bg-ink px-3.5 text-xs font-semibold text-canvas group-hover:bg-white transition-colors"
+
+        <!-- 社区发帖快捷入口 -->
+        <RouterLink
+          to="/upload"
+          class="group flex items-center justify-between gap-3 rounded-2xl border border-white/[0.07] bg-surface px-4 py-3 sm:px-5 sm:py-3.5 hover:border-white/[0.14] hover:bg-surface-elevated transition-colors"
         >
-          <ImagePlus class="h-3.5 w-3.5" />
-          <span>发帖</span>
-        </span>
-      </RouterLink>
+          <div class="flex items-center gap-3 min-w-0">
+            <UserAvatar
+              :src="authStore.user?.avatar_url"
+              :name="authStore.user?.nickname || '我'"
+              size="sm"
+            />
+            <span
+              class="text-sm text-ink-subtle group-hover:text-ink-muted transition-colors truncate"
+            >
+              分享你珍藏的高清壁纸，配一句心情发条帖子...
+            </span>
+          </div>
+          <span
+            class="shrink-0 inline-flex items-center gap-1.5 h-8 rounded-full bg-ink px-3.5 text-xs font-semibold text-canvas group-hover:bg-white transition-colors"
+          >
+            <ImagePlus class="h-3.5 w-3.5" />
+            <span>发帖</span>
+          </span>
+        </RouterLink>
+
+        <!-- 加载失败态 -->
+        <EmptyState
+          v-if="!loading && loadError && items.length === 0"
+          title="壁纸加载失败"
+          :description="loadError"
+        >
+          <template #action>
+            <button
+              type="button"
+              class="h-9 rounded-md bg-ink px-5 text-sm font-medium text-canvas hover:bg-white transition-colors cursor-pointer"
+              @click="fetchFirstPage"
+            >
+              重新加载
+            </button>
+          </template>
+        </EmptyState>
+
+        <!-- 空态 -->
+        <EmptyState
+          v-else-if="!loading && items.length === 0"
+          title="当前筛选下暂无帖子"
+          description="换一个分类或标签试试，或者直接发布第一条壁纸帖子。"
+        >
+          <template #action>
+            <button
+              type="button"
+              class="h-9 rounded-md bg-ink px-5 text-sm font-medium text-canvas hover:bg-white transition-colors cursor-pointer"
+              @click="resetFilters"
+            >
+              查看全部帖子
+            </button>
+          </template>
+        </EmptyState>
+
+        <!-- 社区帖子流 -->
+        <CommunityFeed
+          v-else
+          :items="items"
+          :loading="loading"
+          :loading-more="loadingMore"
+          :has-more="hasMore"
+          end-text="已展示当前筛选下的全部社区帖子"
+          @load-more="handleLoadMore"
+          @update-item="handleUpdateItem"
+        />
+      </div>
+
+      <!-- 右侧：TopN 帖子热榜（桌面端吸顶且可独立滚动） -->
+      <CommunityHotSidebar class="hidden lg:flex lg:sticky lg:top-[72px]" />
     </div>
 
-    <!-- 加载失败态 -->
-    <EmptyState
-      v-if="!loading && loadError && items.length === 0"
-      title="壁纸加载失败"
-      :description="loadError"
-    >
-      <template #action>
-        <button
-          type="button"
-          class="h-9 rounded-md bg-ink px-5 text-sm font-medium text-canvas hover:bg-white transition-colors cursor-pointer"
-          @click="fetchFirstPage"
-        >
-          重新加载
-        </button>
-      </template>
-    </EmptyState>
-
-    <!-- 空态 -->
-    <EmptyState
-      v-else-if="!loading && items.length === 0"
-      title="当前筛选下暂无壁纸"
-      description="换一个分类或标签试试，或者查看全站全部壁纸。"
-    >
-      <template #action>
-        <button
-          type="button"
-          class="h-9 rounded-md bg-ink px-5 text-sm font-medium text-canvas hover:bg-white transition-colors cursor-pointer"
-          @click="resetFilters"
-        >
-          查看全部壁纸
-        </button>
-      </template>
-    </EmptyState>
-
-    <!-- 社区帖子流（默认） / 瀑布流图墙 -->
+    <!-- 模式 B：全宽画廊瀑布流图墙 -->
     <template v-else>
-      <CommunityFeed
-        v-if="viewMode === 'feed'"
-        :items="items"
-        :loading="loading"
-        :loading-more="loadingMore"
-        :has-more="hasMore"
-        end-text="已展示当前筛选下的全部社区帖子"
-        @load-more="handleLoadMore"
-        @update-item="handleUpdateItem"
-      />
+      <EmptyState
+        v-if="!loading && loadError && items.length === 0"
+        title="壁纸加载失败"
+        :description="loadError"
+      >
+        <template #action>
+          <button
+            type="button"
+            class="h-9 rounded-md bg-ink px-5 text-sm font-medium text-canvas hover:bg-white transition-colors cursor-pointer"
+            @click="fetchFirstPage"
+          >
+            重新加载
+          </button>
+        </template>
+      </EmptyState>
+
+      <EmptyState
+        v-else-if="!loading && items.length === 0"
+        title="当前筛选下暂无壁纸"
+        description="换一个分类或标签试试，或者查看全站全部壁纸。"
+      >
+        <template #action>
+          <button
+            type="button"
+            class="h-9 rounded-md bg-ink px-5 text-sm font-medium text-canvas hover:bg-white transition-colors cursor-pointer"
+            @click="resetFilters"
+          >
+            查看全部壁纸
+          </button>
+        </template>
+      </EmptyState>
 
       <WallpaperGrid
         v-else

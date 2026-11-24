@@ -79,6 +79,8 @@ export interface CategoryItem {
   slug: string
   name: string
   sort_no: number
+  /** 可选分类图标 URL（后续后台配置后自动生效） */
+  icon_url?: string
 }
 
 export interface CategoryList {
@@ -89,6 +91,8 @@ export interface TagItem {
   id: string
   name: string
   use_count: number
+  /** 可选标签图标 URL（后续后台配置后自动生效） */
+  icon_url?: string
 }
 
 export interface TagList {
