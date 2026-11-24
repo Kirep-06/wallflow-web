@@ -3,7 +3,7 @@ import { onMounted, ref, watch } from 'vue'
 import { RefreshCw } from 'lucide-vue-next'
 import { ApiError, ErrorCode, getFriendlyErrorMessage } from '@/api/errors'
 import EmptyState from '@/components/common/EmptyState.vue'
-import WallpaperGrid from '@/components/wallpaper/WallpaperGrid.vue'
+import CommunityFeed from '@/components/wallpaper/CommunityFeed.vue'
 import { wallpaperService } from '@/services/wallpaper'
 import { useAuthStore } from '@/stores/auth'
 import { useFeedStore } from '@/stores/feed'
@@ -118,12 +118,12 @@ onMounted(() => {
 </script>
 
 <template>
-  <section class="gallery-container py-5 sm:py-6">
+  <section class="gallery-container py-5 sm:py-6 max-w-[840px] mx-auto">
     <!-- 顶部榜单栏 -->
     <div class="mb-5 flex flex-wrap items-center justify-between gap-4 border-b border-white/[0.06] pb-3.5">
       <div class="flex items-baseline gap-2.5">
         <h1 class="text-lg sm:text-xl font-medium tracking-tight text-ink">
-          热门榜
+          热门帖子榜
         </h1>
         <span class="text-xs font-normal tracking-widest uppercase text-ink-subtle tabular-nums">
           TOP 100
@@ -180,15 +180,14 @@ onMounted(() => {
       description="稍后刷新试试，或前往发现页探索更多最新壁纸。"
     />
 
-    <!-- Top 100 瀑布流 -->
-    <WallpaperGrid
+    <!-- Top 100 热门帖子流 -->
+    <CommunityFeed
       v-else
       :items="feedStore.hotItems"
       :loading="loading"
       :loading-more="loadingMore"
       :has-more="feedStore.hotHasMore"
-      :show-rank="true"
-      end-text="已看完本期 Top 100 热门壁纸"
+      end-text="已看完本期 Top 100 热门帖子"
       @load-more="handleLoadMore"
       @update-item="handleUpdateItem"
     />

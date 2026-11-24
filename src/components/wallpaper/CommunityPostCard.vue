@@ -473,16 +473,10 @@ onUnmounted(() => {
             class="block w-full max-h-[460px] object-cover transition-transform duration-300 group-hover:scale-[1.015]"
           />
 
-          <!-- 左上角 4K / 分辨率轻角标 -->
+          <!-- 左上角分辨率轻角标（仅悬浮可见） -->
           <div
-            class="pointer-events-none absolute top-2.5 left-2.5 flex items-center gap-1.5 opacity-90 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity"
+            class="pointer-events-none absolute top-2.5 left-2.5 flex items-center gap-1.5 opacity-0 sm:group-hover:opacity-100 transition-opacity"
           >
-            <span
-              v-if="item.is_4k"
-              class="inline-flex h-5 items-center rounded bg-black/80 border border-white/15 px-1.5 text-[10px] font-semibold tracking-wider text-amber-300"
-            >
-              4K
-            </span>
             <span
               class="inline-flex h-5 items-center rounded bg-black/75 border border-white/10 px-1.5 text-[10px] tabular-nums text-white/85"
             >
@@ -512,12 +506,6 @@ onUnmounted(() => {
               loading="lazy"
               class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
             />
-            <span
-              v-if="img.is_4k"
-              class="pointer-events-none absolute top-2 left-2 inline-flex h-4 items-center rounded bg-black/80 border border-white/15 px-1 text-[9px] font-semibold text-amber-300"
-            >
-              4K
-            </span>
           </div>
         </div>
       </div>

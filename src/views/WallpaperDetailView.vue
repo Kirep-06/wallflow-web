@@ -346,12 +346,6 @@ onMounted(() => void loadDetail())
               {{ activeImageIndex + 1 }} / {{ detailImages.length }}
             </span>
             <span
-              v-if="currentImage?.is_4k"
-              class="inline-flex h-6 items-center rounded bg-black/80 border border-white/15 px-2 text-[11px] font-semibold tracking-wider text-amber-300"
-            >
-              4K
-            </span>
-            <span
               class="inline-flex h-6 items-center rounded bg-black/75 border border-white/10 px-2 text-[11px] tabular-nums text-white/85"
             >
               {{ resolutionText }}
