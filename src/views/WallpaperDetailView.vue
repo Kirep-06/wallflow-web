@@ -23,7 +23,7 @@ import { wallpaperService } from '@/services/wallpaper'
 import { useAuthStore } from '@/stores/auth'
 import { useFeedStore } from '@/stores/feed'
 import { useToastStore } from '@/stores/toast'
-import type { FollowActionResult, PublicUserProfile, WallpaperDetail } from '@/types/api'
+import type { AllowedImageMime, FollowActionResult, PublicUserProfile, WallpaperDetail } from '@/types/api'
 import {
   formatBytes,
   formatCount,
@@ -76,6 +76,13 @@ const detailImages = computed(() => {
   ]
 })
 const currentImage = computed(() => detailImages.value[activeImageIndex.value] ?? detailImages.value[0] ?? null)
+const currentMime = computed<AllowedImageMime>(() => {
+  const mime = currentImage.value?.mime
+  if (mime === 'image/jpeg' || mime === 'image/png' || mime === 'image/webp') {
+    return mime
+  }
+  return wallpaper.value?.mime ?? 'image/webp'
+})
 const resolutionText = computed(() =>
   currentImage.value ? `${currentImage.value.width} × ${currentImage.value.height}` : '',
 )
@@ -319,7 +326,8 @@ onMounted(() => void loadDetail())
       <div class="space-y-6 min-w-0">
         <!-- 展台画布（缩略图渐进占位 -> 原图平滑切入） -->
         <div
-          class="group relative overflow-hidden rounded-xl border border-white/[0.07] bg-[#050506] flex items-center justify-center p-2 sm:p-4 min-h-[280px]"
+          class="group relative overflow-hidden rounded-xl border border-white/[0.07] flex items-center justify-center p-2 sm:p-4 min-h-[280px]"
+          :class="rawLoaded ? 'bg-[#050506]' : 'skeleton-shimmer'"
         >
           <img
             v-if="!rawLoaded && currentImage?.thumb_url"
@@ -529,7 +537,7 @@ onMounted(() => void loadDetail())
             <div class="flex items-center justify-between py-2">
               <dt class="text-ink-subtle">画幅与格式</dt>
               <dd class="font-medium text-ink">
-                {{ formatOrientation(currentImage?.orientation ?? wallpaper.orientation) }} · {{ formatMimeLabel(currentImage?.mime || wallpaper.mime) }}
+                {{ formatOrientation(currentImage?.orientation ?? wallpaper.orientation) }} · {{ formatMimeLabel(currentMime) }}
               </dd>
             </div>
             <div class="flex items-center justify-between py-2">

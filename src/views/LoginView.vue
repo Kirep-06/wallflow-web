@@ -114,7 +114,7 @@ async function handleSubmit(): Promise<void> {
               v-model="username"
               type="text"
               autocomplete="username"
-              placeholder="输入用户名，如 kirep_06"
+              :placeholder="USE_MOCK ? '输入用户名，如 kirep_06' : '输入用户名'"
               class="w-full h-11 rounded-lg border border-white/[0.1] bg-canvas px-3.5 text-sm text-ink placeholder-ink-subtle focus:border-white/35 transition-colors"
               @input="errorMsg = ''"
             />

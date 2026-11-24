@@ -514,7 +514,7 @@ onUnmounted(() => {
           v-if="postImages.length === 1"
           type="button"
           :aria-label="`全屏预览壁纸：${item.title}`"
-          class="group relative block text-left overflow-hidden rounded-xl border border-white/[0.08] bg-[#070709] cursor-zoom-in"
+          class="group relative block text-left overflow-hidden rounded-xl border border-white/[0.08] skeleton-shimmer cursor-zoom-in"
           :class="mediaFrameClass"
           @click="emit('preview', item, 0)"
         >
@@ -551,7 +551,7 @@ onUnmounted(() => {
             :key="img.id || idx"
             type="button"
             :aria-label="`全屏预览 ${item.title} 第 ${idx + 1} 张`"
-            class="group relative aspect-square overflow-hidden rounded-xl border border-white/[0.08] bg-[#070709] cursor-zoom-in p-0"
+            class="group relative aspect-square overflow-hidden rounded-xl border border-white/[0.08] skeleton-shimmer cursor-zoom-in p-0"
             @click="emit('preview', item, idx)"
           >
             <img

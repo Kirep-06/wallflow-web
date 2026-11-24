@@ -76,7 +76,7 @@ const activeCategory = computed(
 )
 
 const activeTag = computed(
-  () => feedStore.tags.find((t) => t.id === activeTagId.value) ?? null,
+  () => feedStore.hotTags.find((t) => t.id === activeTagId.value) ?? null,
 )
 
 const activeChildCount = computed(() => {
