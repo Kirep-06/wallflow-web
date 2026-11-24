@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted } from 'vue'
+import { nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { AlertTriangle, X } from 'lucide-vue-next'
 
 const props = withDefaults(
@@ -26,14 +26,52 @@ const emit = defineEmits<{
   cancel: []
 }>()
 
+const dialogRef = ref<HTMLElement | null>(null)
+let previousActiveElement: HTMLElement | null = null
+
+watch(
+  () => props.open,
+  async (val) => {
+    if (val) {
+      previousActiveElement = document.activeElement instanceof HTMLElement ? document.activeElement : null
+      await nextTick()
+      dialogRef.value?.focus()
+    } else {
+      previousActiveElement?.focus?.()
+      previousActiveElement = null
+    }
+  },
+)
+
 function onKeyDown(e: KeyboardEvent): void {
-  if (e.key === 'Escape' && props.open && !props.loading) {
+  if (!props.open) return
+  if (e.key === 'Escape' && !props.loading) {
+    e.preventDefault()
     emit('cancel')
+    return
+  }
+  if (e.key === 'Tab' && dialogRef.value) {
+    const focusables = dialogRef.value.querySelectorAll<HTMLElement>(
+      'button:not([disabled]), [href], input:not([disabled]), [tabindex]:not([tabindex="-1"])',
+    )
+    if (focusables.length === 0) return
+    const first = focusables[0]!
+    const last = focusables[focusables.length - 1]!
+    if (e.shiftKey && (document.activeElement === first || document.activeElement === dialogRef.value)) {
+      e.preventDefault()
+      last.focus()
+    } else if (!e.shiftKey && document.activeElement === last) {
+      e.preventDefault()
+      first.focus()
+    }
   }
 }
 
-onMounted(() => window.addEventListener('keydown', onKeyDown))
-onUnmounted(() => window.removeEventListener('keydown', onKeyDown))
+onMounted(() => document.addEventListener('keydown', onKeyDown, true))
+onUnmounted(() => {
+  document.removeEventListener('keydown', onKeyDown, true)
+  previousActiveElement?.focus?.()
+})
 </script>
 
 <template>
@@ -52,7 +90,9 @@ onUnmounted(() => window.removeEventListener('keydown', onKeyDown))
         @click.self="!loading && emit('cancel')"
       >
         <div
-          class="w-full max-w-sm rounded-xl border border-white/[0.1] bg-surface-elevated p-6 shadow-2xl"
+          ref="dialogRef"
+          tabindex="-1"
+          class="w-full max-w-sm rounded-xl border border-white/[0.1] bg-surface-elevated p-6 shadow-2xl outline-none"
           role="dialog"
           aria-modal="true"
         >

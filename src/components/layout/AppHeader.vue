@@ -67,8 +67,21 @@ function handleDocClick(e: MouseEvent): void {
   }
 }
 
-onMounted(() => document.addEventListener('click', handleDocClick))
-onUnmounted(() => document.removeEventListener('click', handleDocClick))
+function handleDocKeyDown(e: KeyboardEvent): void {
+  if (e.key === 'Escape') {
+    userMenuOpen.value = false
+    mobileMenuOpen.value = false
+  }
+}
+
+onMounted(() => {
+  document.addEventListener('click', handleDocClick)
+  document.addEventListener('keydown', handleDocKeyDown)
+})
+onUnmounted(() => {
+  document.removeEventListener('click', handleDocClick)
+  document.removeEventListener('keydown', handleDocKeyDown)
+})
 </script>
 
 <template>

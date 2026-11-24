@@ -238,10 +238,11 @@ onUnmounted(() => {
     <div class="grid grid-cols-1 lg:grid-cols-[minmax(0,1.25fr)_380px] gap-6 items-start">
       <!-- 左侧：多图拖拽上传与九宫格预览 -->
       <div class="space-y-4">
-        <!-- 拖拽区（未达上限时显示） -->
-        <div
+        <!-- 拖拽区（未达上限时显示，使用原生 button 保障键盘可聚焦） -->
+        <button
           v-if="remainingSlots > 0"
-          class="rounded-2xl border border-dashed transition-colors p-6 sm:p-8 text-center cursor-pointer"
+          type="button"
+          class="w-full rounded-2xl border border-dashed transition-colors p-6 sm:p-8 text-center cursor-pointer"
           :class="
             dragging
               ? 'border-white/50 bg-white/[0.06]'
@@ -252,18 +253,18 @@ onUnmounted(() => {
           @drop.prevent="onDrop"
           @click="fileInputRef?.click()"
         >
-          <div
+          <span
             class="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl border border-white/[0.1] bg-canvas text-ink-muted"
           >
             <ImagePlus class="h-5 w-5" />
-          </div>
-          <p class="text-sm font-medium text-ink">
+          </span>
+          <span class="block text-sm font-medium text-ink">
             {{ draftImages.length === 0 ? '点击或拖拽壁纸到此处上传' : `继续添加壁纸（还可添加 ${remainingSlots} 张）` }}
-          </p>
-          <p class="mt-1 text-xs text-ink-subtle">
+          </span>
+          <span class="mt-1 block text-xs text-ink-subtle">
             长边 ≥ 1280px、短边 ≥ 480px，支持批量多选原图直传七牛云
-          </p>
-        </div>
+          </span>
+        </button>
 
         <!-- 已选多图网格预览 -->
         <div v-if="draftImages.length > 0" class="grid grid-cols-2 sm:grid-cols-3 gap-3">

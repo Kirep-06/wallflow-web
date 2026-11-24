@@ -369,6 +369,7 @@ onMounted(() => void initPage())
       <div class="gallery-container pt-6 sm:pt-8">
         <!-- 作品瀑布流 -->
         <template v-if="activeTab === 'wallpapers'">
+          <h2 class="sr-only">创作者作品列表</h2>
           <EmptyState
             v-if="!wpLoading && wallpapers.length === 0"
             :title="isSelf ? '你还没有投稿壁纸' : '该创作者暂未发布作品'"

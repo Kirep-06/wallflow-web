@@ -45,13 +45,19 @@ function updateColumnCount(width: number): void {
 }
 
 let resizeObserver: ResizeObserver | null = null
+let resizeRafId: number | null = null
 
 onMounted(() => {
   if (containerRef.value) {
     updateColumnCount(containerRef.value.clientWidth)
     resizeObserver = new ResizeObserver((entries) => {
       const width = entries[0]?.contentRect.width
-      if (width) updateColumnCount(width)
+      if (!width) return
+      if (resizeRafId !== null) cancelAnimationFrame(resizeRafId)
+      resizeRafId = requestAnimationFrame(() => {
+        resizeRafId = null
+        updateColumnCount(width)
+      })
     })
     resizeObserver.observe(containerRef.value)
   } else {
@@ -60,6 +66,7 @@ onMounted(() => {
 })
 
 onUnmounted(() => {
+  if (resizeRafId !== null) cancelAnimationFrame(resizeRafId)
   resizeObserver?.disconnect()
 })
 

@@ -428,6 +428,7 @@ onUnmounted(() => {
             type="button"
             :disabled="likeLock"
             :aria-pressed="item.is_liked"
+            :aria-label="item.is_liked ? `取消点赞（当前 ${formatCount(item.like_count)}）` : `点赞（当前 ${formatCount(item.like_count)}）`"
             class="group flex flex-col items-center gap-1 cursor-pointer disabled:opacity-60"
             @click="handleToggleLike"
           >
@@ -457,6 +458,7 @@ onUnmounted(() => {
             type="button"
             :disabled="favLock"
             :aria-pressed="item.is_favorited"
+            :aria-label="item.is_favorited ? `取消收藏（当前 ${formatCount(item.fav_count)}）` : `收藏（当前 ${formatCount(item.fav_count)}）`"
             class="group flex flex-col items-center gap-1 cursor-pointer disabled:opacity-60"
             @click="handleToggleFavorite"
           >
@@ -505,12 +507,14 @@ onUnmounted(() => {
         </span>
       </div>
 
-      <!-- 4. 壁纸主体展示框（单图大展台 / 2-4张双列 / 5-9张九宫格，点击打开灯箱并定位） -->
+      <!-- 4. 壁纸主体展示框（单图大展台 / 2或4张双列 / 3或5-9张多列宫格，点击或键盘回车打开灯箱） -->
       <div>
         <!-- 单图模式 -->
-        <div
+        <button
           v-if="postImages.length === 1"
-          class="group relative inline-block overflow-hidden rounded-xl border border-white/[0.08] bg-[#070709] cursor-zoom-in"
+          type="button"
+          :aria-label="`全屏预览壁纸：${item.title}`"
+          class="group relative block text-left overflow-hidden rounded-xl border border-white/[0.08] bg-[#070709] cursor-zoom-in"
           :class="mediaFrameClass"
           @click="emit('preview', item, 0)"
         >
@@ -526,7 +530,7 @@ onUnmounted(() => {
             class="pointer-events-none absolute top-2.5 left-2.5 flex items-center gap-1.5 opacity-0 sm:group-hover:opacity-100 transition-opacity"
           >
             <span
-              class="inline-flex h-5 items-center rounded bg-black/75 border border-white/10 px-1.5 text-[10px] tabular-nums text-white/85"
+              class="inline-flex h-5 items-center rounded bg-black/75 border border-white/10 px-1.5 text-[11px] tabular-nums text-white/85"
             >
               {{ resolutionText }}
             </span>
@@ -538,14 +542,16 @@ onUnmounted(() => {
           >
             <Maximize2 class="h-3.5 w-3.5" />
           </span>
-        </div>
+        </button>
 
         <!-- 多图宫格模式（2~9 张） -->
         <div v-else class="grid gap-2" :class="multiGridClass">
-          <div
+          <button
             v-for="(img, idx) in postImages"
             :key="img.id || idx"
-            class="group relative aspect-square overflow-hidden rounded-xl border border-white/[0.08] bg-[#070709] cursor-zoom-in"
+            type="button"
+            :aria-label="`全屏预览 ${item.title} 第 ${idx + 1} 张`"
+            class="group relative aspect-square overflow-hidden rounded-xl border border-white/[0.08] bg-[#070709] cursor-zoom-in p-0"
             @click="emit('preview', item, idx)"
           >
             <img
@@ -554,7 +560,7 @@ onUnmounted(() => {
               loading="lazy"
               class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
             />
-          </div>
+          </button>
         </div>
       </div>
 
@@ -624,7 +630,8 @@ onUnmounted(() => {
             type="button"
             :disabled="downloading"
             title="下载高清原图"
-            class="inline-flex items-center gap-1.5 h-8 rounded-full border border-white/[0.09] bg-white/[0.04] hover:bg-white/[0.1] px-3.5 text-xs font-medium text-ink transition-colors active:scale-95 cursor-pointer disabled:opacity-60"
+            :aria-label="`下载高清原图（已下载 ${formatCount(item.download_count)} 次）`"
+            class="inline-flex items-center gap-1.5 h-9 sm:h-8 rounded-full border border-white/[0.09] bg-white/[0.04] hover:bg-white/[0.1] px-3.5 text-xs font-medium text-ink transition-colors active:scale-95 cursor-pointer disabled:opacity-60"
             @click="handleDownload"
           >
             <Loader2 v-if="downloading" class="h-3.5 w-3.5 animate-spin" />
@@ -636,7 +643,9 @@ onUnmounted(() => {
             <button
               type="button"
               title="更多操作"
-              class="inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/[0.08] bg-white/[0.03] text-ink-muted hover:text-ink hover:bg-white/[0.08] transition-colors cursor-pointer"
+              aria-label="更多操作"
+              :aria-expanded="moreMenuOpen"
+              class="inline-flex h-9 w-9 sm:h-8 sm:w-8 items-center justify-center rounded-full border border-white/[0.08] bg-white/[0.03] text-ink-muted hover:text-ink hover:bg-white/[0.08] transition-colors cursor-pointer"
               @click.stop="moreMenuOpen = !moreMenuOpen"
             >
               <MoreHorizontal class="h-4 w-4" />

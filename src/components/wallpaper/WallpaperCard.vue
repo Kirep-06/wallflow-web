@@ -223,9 +223,15 @@ async function handleQuickDownload(): Promise<void> {
       </span>
       <span
         v-if="item.is_4k"
-        class="inline-flex h-5.5 items-center rounded bg-black/75 border border-white/15 px-1.5 text-[10px] font-semibold tracking-wider text-amber-300"
+        class="inline-flex h-5.5 items-center rounded bg-black/75 border border-white/15 px-1.5 text-[11px] font-semibold tracking-wider text-amber-300"
       >
         4K
+      </span>
+      <span
+        v-if="(item.images?.length ?? 0) > 1"
+        class="inline-flex h-5.5 items-center rounded bg-black/75 border border-white/15 px-1.5 text-[11px] font-medium tabular-nums text-white/90"
+      >
+        {{ item.images?.length }}P
       </span>
     </div>
 
