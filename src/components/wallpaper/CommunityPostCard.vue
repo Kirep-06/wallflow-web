@@ -40,6 +40,7 @@ import { formatCount, formatRelativeTime } from '@/utils/format'
 
 const props = defineProps<{
   item: WallpaperSummary
+  rank?: number
 }>()
 
 const emit = defineEmits<{
@@ -92,6 +93,22 @@ const multiGridClass = computed(() => {
   if (n <= 4) return 'grid-cols-2 max-w-[520px]'
   return 'grid-cols-3 max-w-[580px]'
 })
+
+const rankBadgeClass = computed(() => {
+  if (props.rank === 1) return 'border-amber-400/35 bg-amber-400/15 text-amber-200'
+  if (props.rank === 2) return 'border-zinc-300/30 bg-zinc-200/12 text-zinc-100'
+  if (props.rank === 3) return 'border-orange-400/30 bg-orange-400/14 text-orange-200'
+  return 'border-white/[0.1] bg-white/[0.04] text-ink-muted'
+})
+
+/** 帖子互动热度分（与右侧热榜保持一致算法） */
+const hotHeatScore = computed(
+  () =>
+    props.item.like_count * 12 +
+    props.item.fav_count * 18 +
+    props.item.comment_count * 8 +
+    props.item.download_count * 5,
+)
 
 /** 优先展示后端真实浏览量，后端字段就绪前平滑降级估算 */
 const viewsCount = computed(() => {
@@ -295,6 +312,27 @@ onUnmounted(() => {
   <article
     class="rounded-2xl border border-white/[0.07] bg-surface hover:border-white/[0.12] transition-colors overflow-hidden"
   >
+    <!-- 热门榜排位条 -->
+    <div
+      v-if="rank"
+      class="flex items-center justify-between gap-3 border-b border-white/[0.06] bg-white/[0.02] px-4 sm:px-6 py-2"
+    >
+      <div class="flex items-center gap-2">
+        <span
+          class="inline-flex h-5 items-center rounded border px-1.5 text-[11px] font-semibold tabular-nums"
+          :class="rankBadgeClass"
+        >
+          #{{ rank }}
+        </span>
+        <span class="text-xs text-ink-subtle">
+          {{ rank <= 3 ? '近期飙升榜前列' : '热门榜上榜作品' }}
+        </span>
+      </div>
+      <span class="text-xs font-medium text-ink-muted tabular-nums">
+        热度 {{ formatCount(hotHeatScore) }}
+      </span>
+    </div>
+
     <!-- 帖子主体内容区 -->
     <div class="p-4 sm:p-6 space-y-4">
       <!-- 1. 作者抬头（左）+ 三联圆形互动按钮（右） -->

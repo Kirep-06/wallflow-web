@@ -102,26 +102,28 @@
   }
 }
 
-/* 画廊容器最大宽度与响应式侧边距 */
-.gallery-container {
-  width: 100%;
-  max-width: 1480px;
-  margin-left: auto;
-  margin-right: auto;
-  padding-left: 1rem;
-  padding-right: 1rem;
-}
-
-@media (min-width: 640px) {
+@layer components {
+  /* 画廊容器最大宽度与响应式侧边距（放在 components 层，允许 Tailwind max-w-* 工具类覆盖） */
   .gallery-container {
-    padding-left: 1.5rem;
-    padding-right: 1.5rem;
+    width: 100%;
+    max-width: 1480px;
+    margin-left: auto;
+    margin-right: auto;
+    padding-left: 1rem;
+    padding-right: 1rem;
   }
-}
 
-@media (min-width: 1024px) {
-  .gallery-container {
-    padding-left: 2rem;
-    padding-right: 2rem;
+  @media (min-width: 640px) {
+    .gallery-container {
+      padding-left: 1.5rem;
+      padding-right: 1.5rem;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .gallery-container {
+      padding-left: 2rem;
+      padding-right: 2rem;
+    }
   }
 }

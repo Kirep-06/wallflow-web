@@ -129,10 +129,10 @@ onMounted(() => {
         </span>
         <div class="flex items-baseline gap-2.5">
           <h1 class="text-lg sm:text-xl font-semibold tracking-tight text-ink">
-            热帖
+            热门榜
           </h1>
           <span class="text-xs text-ink-subtle">
-            按近期互动热度排序
+            Top 100 · 按近期互动热度排序
           </span>
         </div>
       </div>
@@ -194,7 +194,8 @@ onMounted(() => {
       :loading="loading"
       :loading-more="loadingMore"
       :has-more="feedStore.hotHasMore"
-      end-text="已看完近期全部热帖"
+      show-rank
+      end-text="已看完近期全部热门榜作品"
       @load-more="handleLoadMore"
       @update-item="handleUpdateItem"
     />

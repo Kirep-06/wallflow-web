@@ -16,12 +16,14 @@ withDefaults(
     loadingMore?: boolean
     hasMore?: boolean
     endText?: string
+    showRank?: boolean
   }>(),
   {
     loading: false,
     loadingMore: false,
     hasMore: false,
     endText: '已经到底啦，去发一条你的壁纸帖子吧',
+    showRank: false,
   },
 )
 
@@ -153,9 +155,10 @@ function handleLightboxDownload(): void {
     <!-- 帖子列表 -->
     <template v-else>
       <CommunityPostCard
-        v-for="item in items"
+        v-for="(item, index) in items"
         :key="item.id"
         :item="item"
+        :rank="showRank ? index + 1 : undefined"
         @update-item="(id, patch) => emit('updateItem', id, patch)"
         @preview="handlePreview"
       />
