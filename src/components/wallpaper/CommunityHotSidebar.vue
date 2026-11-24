@@ -19,27 +19,31 @@ const props = withDefaults(
 
 const feedStore = useFeedStore()
 const loading = ref(false)
+const loadError = ref(false)
 const categoryHotItems = ref<WallpaperSummary[]>([])
 
 const isParentCategory = computed(
   () => Boolean(props.activeCategory && (!props.activeCategory.parent_id || props.activeCategory.parent_id === '0')),
 )
 
-/** 选中具体模块时展示模块专属 TopN，否则展示全站 TopN */
-const topItems = computed(() =>
-  props.activeCategory ? categoryHotItems.value : feedStore.hotItems.slice(0, 15),
-)
-const topOne = computed(() => topItems.value[0] ?? null)
-const restItems = computed(() => topItems.value.slice(1))
+function calcHeatValue(item: WallpaperSummary): number {
+  if (typeof item.hot_score === 'number' && item.hot_score > 0) {
+    return item.hot_score
+  }
+  return item.download_count * 12 + item.like_count * 18 + item.fav_count * 15 + item.comment_count * 10 + 36
+}
 
 function calcHeat(item: WallpaperSummary): string {
-  if (typeof item.hot_score === 'number' && item.hot_score >= 0) {
-    return formatCount(item.hot_score)
-  }
-  const score =
-    item.download_count * 12 + item.like_count * 18 + item.fav_count * 15 + item.comment_count * 10 + 36
-  return formatCount(score)
+  return formatCount(calcHeatValue(item))
 }
+
+/** 选中具体模块时展示模块专属 Top10，否则展示全站 Top10（按展示热度分单调降序，避免名次与分值倒挂） */
+const topItems = computed(() => {
+  const source = props.activeCategory ? categoryHotItems.value : feedStore.hotItems
+  return [...source].sort((a, b) => calcHeatValue(b) - calcHeatValue(a)).slice(0, 10)
+})
+const topOne = computed(() => topItems.value[0] ?? null)
+const restItems = computed(() => topItems.value.slice(1))
 
 function rankColor(rank: number): string {
   if (rank === 2) return 'text-zinc-200 font-bold'
@@ -50,6 +54,7 @@ function rankColor(rank: number): string {
 async function ensureGlobalHotLoaded(): Promise<void> {
   if (feedStore.hotItems.length > 0) return
   loading.value = true
+  loadError.value = false
   try {
     const res = await wallpaperService.listHotFeed({
       limit: 16,
@@ -59,7 +64,7 @@ async function ensureGlobalHotLoaded(): Promise<void> {
       feedStore.setHotFirstPage(res.page.items, res.page.next_cursor, res.page.has_more, res.etag)
     }
   } catch {
-    // 侧栏热榜降级静默处理
+    loadError.value = true
   } finally {
     loading.value = false
   }
@@ -67,13 +72,23 @@ async function ensureGlobalHotLoaded(): Promise<void> {
 
 async function loadCategoryHot(categoryId: string): Promise<void> {
   loading.value = true
+  loadError.value = false
   try {
     const page = await wallpaperService.listCategoryHot(categoryId, 10)
     categoryHotItems.value = page.items
   } catch {
     categoryHotItems.value = []
+    loadError.value = true
   } finally {
     loading.value = false
+  }
+}
+
+function handleRetryHot(): void {
+  if (props.activeCategory?.id) {
+    void loadCategoryHot(props.activeCategory.id)
+  } else {
+    void ensureGlobalHotLoaded()
   }
 }
 
@@ -187,6 +202,18 @@ onMounted(() => {
           <div v-for="n in 5" :key="n" class="h-9 w-full rounded-lg skeleton-shimmer" />
         </div>
 
+        <!-- 失败态 -->
+        <div v-else-if="loadError && topItems.length === 0" class="py-8 text-center space-y-2.5">
+          <p class="text-xs text-ink-subtle">热榜加载失败</p>
+          <button
+            type="button"
+            class="inline-flex h-7 items-center rounded-md border border-white/[0.1] bg-white/[0.04] px-3 text-xs text-ink hover:bg-white/[0.09] transition-colors cursor-pointer"
+            @click="handleRetryHot"
+          >
+            重试
+          </button>
+        </div>
+
         <!-- 空态 -->
         <p v-else-if="topItems.length === 0" class="py-8 text-center text-xs text-ink-subtle">
           该模块暂无热门帖子
@@ -211,7 +238,7 @@ onMounted(() => {
             />
 
             <span
-              class="absolute top-0 left-3 inline-flex h-7 w-6 items-center justify-center bg-ink text-canvas text-xs font-bold shadow"
+              class="absolute top-0 left-3 inline-flex h-7 w-6 items-center justify-center bg-black/85 border-x border-b border-amber-300/40 text-amber-300 text-xs font-bold shadow-md"
               style="clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%)"
             >
               1

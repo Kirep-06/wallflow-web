@@ -11,20 +11,19 @@ const authorInFlight = new Map<string, Promise<PublicUserProfile | null>>()
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
+  Bookmark,
   Check,
+  ChevronDown,
   Copy,
   Download,
   ExternalLink,
   Eye,
-  EyeOff,
+  Heart,
   Loader2,
   Maximize2,
-  MessageCircle,
+  MessageSquare,
   MoreHorizontal,
   Plus,
-  Share2,
-  Star,
-  ThumbsUp,
 } from 'lucide-vue-next'
 import { getFriendlyErrorMessage } from '@/api/errors'
 import UserAvatar from '@/components/common/UserAvatar.vue'
@@ -90,7 +89,7 @@ const postImages = computed(() => {
 
 const multiGridClass = computed(() => {
   const n = postImages.value.length
-  if (n <= 4) return 'grid-cols-2 max-w-[520px]'
+  if (n === 2 || n === 4) return 'grid-cols-2 max-w-[520px]'
   return 'grid-cols-3 max-w-[580px]'
 })
 
@@ -290,6 +289,12 @@ function handleDocClick(e: MouseEvent): void {
   }
 }
 
+function handleDocKeyDown(e: KeyboardEvent): void {
+  if (e.key === 'Escape' && moreMenuOpen.value) {
+    moreMenuOpen.value = false
+  }
+}
+
 watch(
   () => authStore.sessionVersion,
   () => {
@@ -300,11 +305,13 @@ watch(
 
 onMounted(() => {
   document.addEventListener('click', handleDocClick)
+  document.addEventListener('keydown', handleDocKeyDown)
   void ensureAuthorProfile(props.item.author.id)
 })
 
 onUnmounted(() => {
   document.removeEventListener('click', handleDocClick)
+  document.removeEventListener('keydown', handleDocKeyDown)
 })
 </script>
 
@@ -431,7 +438,7 @@ onUnmounted(() => {
                   : 'border-white/[0.07] bg-white/[0.04] text-ink-muted group-hover:text-ink group-hover:bg-white/[0.08]'
               "
             >
-              <ThumbsUp
+              <Heart
                 class="h-[18px] w-[18px]"
                 :class="item.is_liked ? 'fill-rose-400 text-rose-400' : ''"
               />
@@ -460,7 +467,7 @@ onUnmounted(() => {
                   : 'border-white/[0.07] bg-white/[0.04] text-ink-muted group-hover:text-ink group-hover:bg-white/[0.08]'
               "
             >
-              <Star
+              <Bookmark
                 class="h-[18px] w-[18px]"
                 :class="item.is_favorited ? 'fill-amber-400 text-amber-400' : ''"
               />
@@ -475,24 +482,26 @@ onUnmounted(() => {
         </div>
       </header>
 
-      <!-- 3. 绿色“分享”标 + 帖子大标题 -->
-      <div class="flex items-center gap-2.5 flex-wrap">
-        <span
-          class="inline-flex items-center gap-1.5 text-sm font-medium text-emerald-400 shrink-0"
-        >
-          <span
-            class="inline-flex h-6 w-6 items-center justify-center rounded-full bg-emerald-500/15 border border-emerald-500/30"
-          >
-            <Share2 class="h-3.5 w-3.5" />
-          </span>
-          <span>分享</span>
-        </span>
+      <!-- 3. 帖子标题与壁纸规格轻标记 -->
+      <div class="flex items-center gap-2 flex-wrap">
         <RouterLink
           :to="`/wallpapers/${item.id}`"
           class="text-lg sm:text-[20px] font-semibold tracking-tight text-ink hover:text-white transition-colors leading-snug"
         >
           {{ item.title }}
         </RouterLink>
+        <span
+          v-if="item.is_4k"
+          class="inline-flex h-5 items-center rounded border border-white/[0.12] bg-white/[0.05] px-1.5 text-[11px] font-semibold tracking-wider text-ink-muted"
+        >
+          4K
+        </span>
+        <span
+          v-if="postImages.length > 1"
+          class="inline-flex h-5 items-center rounded border border-white/[0.08] bg-white/[0.03] px-1.5 text-[11px] tabular-nums text-ink-subtle"
+        >
+          {{ postImages.length }}P
+        </span>
       </div>
 
       <!-- 4. 壁纸主体展示框（单图大展台 / 2-4张双列 / 5-9张九宫格，点击打开灯箱并定位） -->
@@ -550,13 +559,12 @@ onUnmounted(() => {
 
       <!-- 5. 底部工具栏：评论区显隐开关（左）+ 下载与更多（右） -->
       <footer class="pt-1 flex items-center justify-between gap-3">
-        <!-- 左侧：评论区统计与展开控制 -->
+        <!-- 左侧：评论区展开控制 -->
         <div class="flex items-center gap-2">
-          <span class="text-xs text-ink-subtle hidden sm:inline">评论区：</span>
           <button
             type="button"
             :aria-expanded="commentsOpen"
-            class="inline-flex items-center gap-2.5 h-8 rounded-full border px-3 text-xs font-medium transition-colors cursor-pointer"
+            class="inline-flex items-center gap-1.5 h-8 rounded-full border px-3 text-xs font-medium transition-colors cursor-pointer"
             :class="
               commentsOpen
                 ? 'border-white/20 bg-white/[0.09] text-ink'
@@ -564,22 +572,12 @@ onUnmounted(() => {
             "
             @click="commentsOpen = !commentsOpen"
           >
-            <span class="tabular-nums">{{ formatCount(item.comment_count) }} 条</span>
-            <span
-              class="inline-flex h-5 w-5 items-center justify-center rounded-full bg-white/[0.07]"
-            >
-              <Eye v-if="commentsOpen" class="h-3 w-3 text-ink" />
-              <EyeOff v-else class="h-3 w-3 text-ink-subtle" />
-            </span>
-          </button>
-
-          <button
-            type="button"
-            title="写一条评论"
-            class="inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/[0.08] bg-white/[0.03] text-ink-muted hover:text-ink hover:bg-white/[0.08] transition-colors cursor-pointer"
-            @click="commentsOpen = true"
-          >
-            <MessageCircle class="h-4 w-4" />
+            <MessageSquare class="h-3.5 w-3.5" />
+            <span class="tabular-nums">{{ formatCount(item.comment_count) }} 条评论</span>
+            <ChevronDown
+              class="h-3.5 w-3.5 text-ink-subtle transition-transform duration-200"
+              :class="commentsOpen ? 'rotate-180 text-ink' : ''"
+            />
           </button>
         </div>
 

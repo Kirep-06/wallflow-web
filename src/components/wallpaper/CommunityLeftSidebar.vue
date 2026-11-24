@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed, reactive } from 'vue'
-import { Compass, Layers } from 'lucide-vue-next'
+import { computed, reactive, ref } from 'vue'
+import { ChevronDown, Compass, Layers } from 'lucide-vue-next'
 import type { CategoryItem } from '@/types/api'
 import { formatCount } from '@/utils/format'
 
@@ -40,6 +40,9 @@ const activeParent = computed<CategoryItem | null>(() => {
   return props.categories.find((c) => c.id === selectedCategory.value?.parent_id) ?? null
 })
 
+/** 是否展开暂无帖子的冷启动板块 */
+const showEmptyBoards = ref(false)
+
 /** 右子栏展示的二级板块列表：选「全部」时按帖子数排全站板块；选大类时展示该大类下属板块 */
 const rightSubCategories = computed(() => {
   if (!activeParent.value) {
@@ -48,6 +51,25 @@ const rightSubCategories = computed(() => {
     )
   }
   return allSubCategories.value.filter((c) => c.parent_id === activeParent.value?.id)
+})
+
+const populatedSubCategories = computed(() =>
+  rightSubCategories.value.filter(
+    (c) => (c.wallpaper_count ?? 0) > 0 || c.id === props.activeCategoryId,
+  ),
+)
+
+const emptySubCategories = computed(() =>
+  rightSubCategories.value.filter(
+    (c) => (c.wallpaper_count ?? 0) === 0 && c.id !== props.activeCategoryId,
+  ),
+)
+
+const visibleSubCategories = computed(() => {
+  if (populatedSubCategories.value.length === 0 || showEmptyBoards.value) {
+    return rightSubCategories.value
+  }
+  return populatedSubCategories.value
 })
 
 const CATEGORY_TONES = [
@@ -72,7 +94,7 @@ function rankClass(index: number): string {
 
 <template>
   <aside
-    class="flex-1 min-h-0 rounded-2xl border border-white/[0.07] bg-surface overflow-hidden grid grid-cols-[124px_minmax(0,1fr)] xl:grid-cols-[136px_minmax(0,1fr)]"
+    class="flex-1 min-h-0 rounded-2xl border border-white/[0.07] bg-surface overflow-hidden grid grid-cols-[136px_minmax(0,1fr)] xl:grid-cols-[148px_minmax(0,1fr)]"
   >
     <!-- 左子栏：全部 + 一级大分类（独立滚动） -->
     <div
@@ -192,7 +214,7 @@ function rankClass(index: number): string {
 
         <!-- 二级小分类（板块）列表 -->
         <button
-          v-for="(sub, idx) in rightSubCategories"
+          v-for="(sub, idx) in visibleSubCategories"
           :key="sub.id"
           type="button"
           class="w-full flex items-center gap-2.5 rounded-xl px-2 py-2 text-left transition-colors cursor-pointer"
@@ -241,6 +263,26 @@ function rankClass(index: number): string {
               共 {{ formatCount(sub.wallpaper_count ?? 0) }} 帖
             </p>
           </div>
+        </button>
+
+        <!-- 折叠暂无帖子的冷启动空板块 -->
+        <button
+          v-if="emptySubCategories.length > 0 && populatedSubCategories.length > 0"
+          type="button"
+          class="mt-1 w-full flex items-center justify-center gap-1 rounded-xl border border-white/[0.06] bg-white/[0.02] px-2.5 py-2 text-[11px] text-ink-subtle hover:text-ink hover:bg-white/[0.05] transition-colors cursor-pointer"
+          @click="showEmptyBoards = !showEmptyBoards"
+        >
+          <span>
+            {{
+              showEmptyBoards
+                ? '收起暂无帖板块'
+                : `展开 ${emptySubCategories.length} 个暂无帖板块`
+            }}
+          </span>
+          <ChevronDown
+            class="h-3.5 w-3.5 transition-transform"
+            :class="showEmptyBoards ? 'rotate-180' : ''"
+          />
         </button>
 
         <p

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ArrowUp, Hash, X } from 'lucide-vue-next'
+import { ArrowUp, Hash, Search, X } from 'lucide-vue-next'
 import { ApiError, ErrorCode, getFriendlyErrorMessage } from '@/api/errors'
 import EmptyState from '@/components/common/EmptyState.vue'
 import CommunityFeed from '@/components/wallpaper/CommunityFeed.vue'
@@ -30,6 +30,34 @@ const loadError = ref('')
 const activeCategoryId = ref('')
 /** 当前选中的标签 ID（从详情页 #tag 跳转传入） */
 const activeTagId = ref('')
+/** 壁纸快速检索：关键词 + 4K / 画幅比例 */
+const searchKeyword = ref('')
+const only4K = ref(false)
+const orientationFilter = ref<0 | 1 | 2>(0) // 0=全部 1=横屏 2=竖屏
+
+const hasLocalFilter = computed(
+  () => Boolean(searchKeyword.value.trim()) || only4K.value || orientationFilter.value !== 0,
+)
+
+const filteredItems = computed(() => {
+  const kw = searchKeyword.value.trim().toLowerCase()
+  return items.value.filter((item) => {
+    if (only4K.value && !item.is_4k) return false
+    if (orientationFilter.value === 1 && item.orientation !== 1) return false
+    if (orientationFilter.value === 2 && item.orientation !== 2) return false
+    if (kw) {
+      const hay = `${item.title} ${item.description ?? ''} ${item.author.nickname} ${item.category.name}`.toLowerCase()
+      if (!hay.includes(kw)) return false
+    }
+    return true
+  })
+})
+
+function resetLocalFilters(): void {
+  searchKeyword.value = ''
+  only4K.value = false
+  orientationFilter.value = 0
+}
 
 const parentCategories = computed(() =>
   feedStore.categories.filter((c) => !c.parent_id || c.parent_id === '0'),
@@ -188,7 +216,7 @@ onMounted(async () => {
 
     <!-- 三栏壁纸社区布局（左：大类|小类双分栏 | 中：纯净帖子流 | 右：模块介绍+专属TopN热榜） -->
     <div
-      class="grid grid-cols-1 lg:grid-cols-[316px_minmax(0,1fr)_264px] xl:grid-cols-[356px_minmax(0,1fr)_304px] gap-5 xl:gap-6 items-start"
+      class="grid grid-cols-1 lg:grid-cols-[328px_minmax(0,1fr)_264px] xl:grid-cols-[368px_minmax(0,1fr)_304px] gap-5 xl:gap-6 items-start"
     >
       <!-- 左侧：大分类与小分类双分栏通到底（桌面端吸顶） -->
       <div class="hidden lg:flex lg:flex-col lg:sticky lg:top-[72px] h-[calc(100vh-92px)] gap-2.5">
@@ -212,6 +240,75 @@ onMounted(async () => {
 
       <!-- 中间：纯净社区帖子流 -->
       <div class="min-w-0">
+        <!-- 轻量壁纸检索与规格筛选条 -->
+        <div
+          class="mb-4 flex flex-col sm:flex-row sm:items-center gap-2.5 rounded-2xl border border-white/[0.07] bg-surface px-3.5 py-2.5"
+        >
+          <div class="relative flex-1 min-w-0">
+            <Search
+              class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-ink-subtle"
+            />
+            <input
+              v-model="searchKeyword"
+              type="search"
+              aria-label="搜索壁纸标题、创作者或分类"
+              placeholder="搜索壁纸标题、创作者或分类..."
+              class="w-full h-8 rounded-lg border border-white/[0.07] bg-canvas/80 pl-8 pr-8 text-xs text-ink placeholder:text-ink-subtle focus:border-white/25 focus:outline-none transition-colors"
+            />
+            <button
+              v-if="searchKeyword"
+              type="button"
+              aria-label="清空搜索词"
+              class="absolute right-2 top-1/2 -translate-y-1/2 text-ink-subtle hover:text-ink cursor-pointer"
+              @click="searchKeyword = ''"
+            >
+              <X class="h-3.5 w-3.5" />
+            </button>
+          </div>
+
+          <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar shrink-0">
+            <button
+              type="button"
+              :aria-pressed="only4K"
+              class="h-7 rounded-md border px-2.5 text-xs font-medium transition-colors cursor-pointer shrink-0"
+              :class="
+                only4K
+                  ? 'border-white/25 bg-ink text-canvas'
+                  : 'border-white/[0.08] bg-white/[0.03] text-ink-muted hover:text-ink hover:bg-white/[0.07]'
+              "
+              @click="only4K = !only4K"
+            >
+              4K 原图
+            </button>
+            <button
+              type="button"
+              :aria-pressed="orientationFilter === 1"
+              class="h-7 rounded-md border px-2.5 text-xs font-medium transition-colors cursor-pointer shrink-0"
+              :class="
+                orientationFilter === 1
+                  ? 'border-white/25 bg-ink text-canvas'
+                  : 'border-white/[0.08] bg-white/[0.03] text-ink-muted hover:text-ink hover:bg-white/[0.07]'
+              "
+              @click="orientationFilter = orientationFilter === 1 ? 0 : 1"
+            >
+              横屏
+            </button>
+            <button
+              type="button"
+              :aria-pressed="orientationFilter === 2"
+              class="h-7 rounded-md border px-2.5 text-xs font-medium transition-colors cursor-pointer shrink-0"
+              :class="
+                orientationFilter === 2
+                  ? 'border-white/25 bg-ink text-canvas'
+                  : 'border-white/[0.08] bg-white/[0.03] text-ink-muted hover:text-ink hover:bg-white/[0.07]'
+              "
+              @click="orientationFilter = orientationFilter === 2 ? 0 : 2"
+            >
+              竖屏
+            </button>
+          </div>
+        </div>
+
         <!-- 标签筛选状态条 -->
         <div
           v-if="activeTagId"
@@ -267,13 +364,30 @@ onMounted(async () => {
           </template>
         </EmptyState>
 
+        <!-- 筛选无匹配结果态 -->
+        <EmptyState
+          v-else-if="!loading && items.length > 0 && filteredItems.length === 0"
+          title="没有匹配的壁纸"
+          description="试试放宽关键词、4K 或横竖屏筛选条件。"
+        >
+          <template #action>
+            <button
+              type="button"
+              class="h-9 rounded-md bg-ink px-5 text-sm font-medium text-canvas hover:bg-white transition-colors cursor-pointer"
+              @click="resetLocalFilters"
+            >
+              重置筛选条件
+            </button>
+          </template>
+        </EmptyState>
+
         <!-- 社区帖子流 -->
         <CommunityFeed
           v-else
-          :items="items"
+          :items="filteredItems"
           :loading="loading"
           :loading-more="loadingMore"
-          :has-more="hasMore"
+          :has-more="hasMore && !hasLocalFilter"
           end-text="已展示当前板块下的全部社区帖子"
           @load-more="handleLoadMore"
           @update-item="handleUpdateItem"
