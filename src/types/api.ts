@@ -134,6 +134,7 @@ export interface WallpaperAuthor {
   username: string
   nickname: string
   avatar_url: string
+  is_following?: boolean
 }
 
 export interface WallpaperImageItem {

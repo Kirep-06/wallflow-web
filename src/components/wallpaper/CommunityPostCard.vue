@@ -1,10 +1,8 @@
 <script lang="ts">
 import { reactive } from 'vue'
-import type { PublicUserProfile } from '@/types/api'
 
-/** 跨帖子共享的作者资料缓存，避免同一作者在信息流中重复请求 */
-const authorProfileCache = reactive<Record<string, PublicUserProfile>>({})
-const authorInFlight = new Map<string, Promise<PublicUserProfile | null>>()
+/** 跨帖子共享的作者关注态覆盖表（用户点击关注/取关后立即同步同作者卡片，避免额外请求） */
+const authorFollowOverride = reactive<Record<string, boolean>>({})
 </script>
 
 <script setup lang="ts">
@@ -17,7 +15,6 @@ import {
   Copy,
   Download,
   ExternalLink,
-  Eye,
   Heart,
   Loader2,
   Maximize2,
@@ -35,7 +32,7 @@ import { useAuthStore } from '@/stores/auth'
 import { useFeedStore } from '@/stores/feed'
 import { useToastStore } from '@/stores/toast'
 import type { WallpaperSummary } from '@/types/api'
-import { formatCount, formatRelativeTime } from '@/utils/format'
+import { formatCount, formatHotScore, formatRelativeTime } from '@/utils/format'
 
 const props = defineProps<{
   item: WallpaperSummary
@@ -62,7 +59,9 @@ const moreMenuOpen = ref(false)
 const moreMenuRef = ref<HTMLElement | null>(null)
 
 const isOwner = computed(() => authStore.user?.id === props.item.author.id)
-const authorProfile = computed(() => authorProfileCache[props.item.author.id] ?? null)
+const isFollowingAuthor = computed(
+  () => authorFollowOverride[props.item.author.id] ?? Boolean(props.item.author.is_following),
+)
 const postDescription = computed(() => props.item.description?.trim() ?? '')
 const resolutionText = computed(() => `${props.item.width} × ${props.item.height}`)
 
@@ -100,21 +99,12 @@ const rankBadgeClass = computed(() => {
   return 'border-white/[0.1] bg-white/[0.04] text-ink-muted'
 })
 
-/** 帖子互动热度分（与右侧热榜保持一致算法） */
-const hotHeatScore = computed(
-  () =>
-    props.item.like_count * 12 +
-    props.item.fav_count * 18 +
-    props.item.comment_count * 8 +
-    props.item.download_count * 5,
-)
-
-/** 优先展示后端真实浏览量，后端字段就绪前平滑降级估算 */
-const viewsCount = computed(() => {
-  if (typeof props.item.view_count === 'number' && props.item.view_count >= 0) {
-    return props.item.view_count
+/** 后端热榜真实重力衰减热度分展示文本 */
+const hotScoreText = computed(() => {
+  if (typeof props.item.hot_score === 'number' && props.item.hot_score > 0) {
+    return formatHotScore(props.item.hot_score)
   }
-  return props.item.download_count * 4 + props.item.like_count * 6 + props.item.comment_count * 5 + 24
+  return ''
 })
 
 /** 根据画幅比例给出克制的图片框尺寸，竖图不撑爆首屏 */
@@ -126,25 +116,6 @@ const mediaFrameClass = computed(() => {
   return 'max-w-[540px]'
 })
 
-async function ensureAuthorProfile(authorId: string): Promise<void> {
-  if (!authorId || authorProfileCache[authorId]) return
-  let pending = authorInFlight.get(authorId)
-  if (!pending) {
-    pending = userService
-      .getUserPublicProfile(authorId)
-      .then((profile) => {
-        authorProfileCache[authorId] = profile
-        return profile
-      })
-      .catch(() => null)
-      .finally(() => {
-        authorInFlight.delete(authorId)
-      })
-    authorInFlight.set(authorId, pending)
-  }
-  await pending
-}
-
 async function handleToggleFollow(): Promise<void> {
   if (followLock.value || isOwner.value) return
   if (!authStore.isAuthenticated) {
@@ -154,17 +125,17 @@ async function handleToggleFollow(): Promise<void> {
   }
 
   const authorId = props.item.author.id
-  await ensureAuthorProfile(authorId)
-  const profile = authorProfileCache[authorId]
-  if (!profile) return
+  const currentFollowing = isFollowingAuthor.value
 
   followLock.value = true
   try {
-    const result = profile.is_following
+    const result = currentFollowing
       ? await userService.unfollowUser(authorId)
       : await userService.followUser(authorId)
-    profile.is_following = result.is_following
-    profile.follower_count = result.follower_count
+    authorFollowOverride[authorId] = result.is_following
+    emit('updateItem', props.item.id, {
+      author: { ...props.item.author, is_following: result.is_following },
+    })
     toast.success(result.is_following ? `已关注 ${props.item.author.nickname}` : '已取消关注')
   } catch (err) {
     toast.error(getFriendlyErrorMessage(err))
@@ -298,15 +269,13 @@ function handleDocKeyDown(e: KeyboardEvent): void {
 watch(
   () => authStore.sessionVersion,
   () => {
-    delete authorProfileCache[props.item.author.id]
-    void ensureAuthorProfile(props.item.author.id)
+    delete authorFollowOverride[props.item.author.id]
   },
 )
 
 onMounted(() => {
   document.addEventListener('click', handleDocClick)
   document.addEventListener('keydown', handleDocKeyDown)
-  void ensureAuthorProfile(props.item.author.id)
 })
 
 onUnmounted(() => {
@@ -335,8 +304,8 @@ onUnmounted(() => {
           {{ rank <= 3 ? '近期飙升榜前列' : '热门榜上榜作品' }}
         </span>
       </div>
-      <span class="text-xs font-medium text-ink-muted tabular-nums">
-        热度 {{ formatCount(hotHeatScore) }}
+      <span v-if="hotScoreText" class="text-xs font-medium text-ink-muted tabular-nums">
+        热度 {{ hotScoreText }}
       </span>
     </div>
 
@@ -359,17 +328,17 @@ onUnmounted(() => {
               v-if="!isOwner"
               type="button"
               :disabled="followLock"
-              :title="authorProfile?.is_following ? '已关注，点击取消' : '关注创作者'"
-              :aria-label="authorProfile?.is_following ? `取消关注 ${item.author.nickname}` : `关注 ${item.author.nickname}`"
+              :title="isFollowingAuthor ? '已关注，点击取消' : '关注创作者'"
+              :aria-label="isFollowingAuthor ? `取消关注 ${item.author.nickname}` : `关注 ${item.author.nickname}`"
               class="absolute -bottom-0.5 -right-0.5 h-5 w-5 rounded-full flex items-center justify-center border-2 border-surface transition-transform active:scale-90 cursor-pointer disabled:opacity-60 after:content-[''] after:absolute after:-inset-2.5"
               :class="
-                authorProfile?.is_following
+                isFollowingAuthor
                   ? 'bg-zinc-700 text-zinc-200 hover:bg-zinc-600'
                   : 'bg-rose-500 text-white hover:bg-rose-400'
               "
               @click.stop="handleToggleFollow"
             >
-              <Check v-if="authorProfile?.is_following" class="h-2.5 w-2.5 stroke-[3]" />
+              <Check v-if="isFollowingAuthor" class="h-2.5 w-2.5 stroke-[3]" />
               <Plus v-else class="h-2.5 w-2.5 stroke-[3]" />
             </button>
           </div>
@@ -409,20 +378,8 @@ onUnmounted(() => {
           </div>
         </div>
 
-        <!-- 右上角：浏览、点赞、收藏三联圆钮（桌面端展示，移动端收纳至底部工具栏释放头部空间） -->
+        <!-- 右上角：点赞、收藏双联圆钮（桌面端展示，移动端收纳至底部工具栏释放头部空间） -->
         <div class="hidden sm:flex items-start gap-2.5 sm:gap-3 shrink-0">
-          <!-- 浏览热度 -->
-          <div class="flex flex-col items-center gap-1" title="社区热度">
-            <span
-              class="h-10 w-10 rounded-full border border-white/[0.07] bg-white/[0.04] flex items-center justify-center text-ink-muted"
-            >
-              <Eye class="h-[18px] w-[18px]" />
-            </span>
-            <span class="text-[11px] tabular-nums text-ink-subtle">
-              {{ formatCount(viewsCount) }}
-            </span>
-          </div>
-
           <!-- 点赞 -->
           <button
             type="button"

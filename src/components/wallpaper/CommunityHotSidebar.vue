@@ -4,7 +4,7 @@ import { ChevronRight, FileText, Flame } from 'lucide-vue-next'
 import { wallpaperService } from '@/services/wallpaper'
 import { useFeedStore } from '@/stores/feed'
 import type { CategoryItem, WallpaperSummary } from '@/types/api'
-import { formatCount } from '@/utils/format'
+import { formatCount, formatHotScore } from '@/utils/format'
 
 const props = withDefaults(
   defineProps<{
@@ -34,6 +34,9 @@ function calcHeatValue(item: WallpaperSummary): number {
 }
 
 function calcHeat(item: WallpaperSummary): string {
+  if (typeof item.hot_score === 'number' && item.hot_score > 0) {
+    return formatHotScore(item.hot_score)
+  }
   return formatCount(calcHeatValue(item))
 }
 
