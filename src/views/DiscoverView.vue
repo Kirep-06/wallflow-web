@@ -1,14 +1,13 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { Hash, ImagePlus, LayoutGrid, LayoutList, SlidersHorizontal, X } from 'lucide-vue-next'
+import { ArrowUp, Hash, ImagePlus, LayoutGrid, LayoutList, SlidersHorizontal, X } from 'lucide-vue-next'
 import { ApiError, ErrorCode, getFriendlyErrorMessage } from '@/api/errors'
 import EmptyState from '@/components/common/EmptyState.vue'
 import UserAvatar from '@/components/common/UserAvatar.vue'
 import CommunityFeed from '@/components/wallpaper/CommunityFeed.vue'
 import CommunityHotSidebar from '@/components/wallpaper/CommunityHotSidebar.vue'
 import CommunityLeftSidebar from '@/components/wallpaper/CommunityLeftSidebar.vue'
-import CommunityUserCard from '@/components/wallpaper/CommunityUserCard.vue'
 import WallpaperGrid from '@/components/wallpaper/WallpaperGrid.vue'
 import { wallpaperService } from '@/services/wallpaper'
 import { useAuthStore } from '@/stores/auth'
@@ -145,6 +144,10 @@ function resetFilters(): void {
 function handleUpdateItem(id: string, patch: Partial<WallpaperSummary>): void {
   const target = items.value.find((w) => w.id === id)
   if (target) Object.assign(target, patch)
+}
+
+function scrollToTop(): void {
+  window.scrollTo({ top: 0, behavior: 'smooth' })
 }
 
 watch(
@@ -306,8 +309,8 @@ onMounted(async () => {
       v-if="viewMode === 'feed'"
       class="grid grid-cols-1 lg:grid-cols-[316px_minmax(0,1fr)_252px] xl:grid-cols-[356px_minmax(0,1fr)_296px] gap-5 xl:gap-6 items-start"
     >
-      <!-- 左侧：分类 & 热门标签双分栏 + 左下角我的社区名片（桌面端吸顶） -->
-      <div class="hidden lg:flex lg:flex-col lg:sticky lg:top-[72px] h-[calc(100vh-92px)] gap-3.5">
+      <!-- 左侧：分类 & 热门标签双分栏通到底（桌面端吸顶） -->
+      <div class="hidden lg:flex lg:flex-col lg:sticky lg:top-[72px] h-[calc(100vh-92px)] gap-2.5">
         <CommunityLeftSidebar
           :categories="feedStore.categories"
           :hot-tags="feedStore.hotTags"
@@ -317,7 +320,17 @@ onMounted(async () => {
           @select-tag="selectTag"
           @reset="resetFilters"
         />
-        <CommunityUserCard />
+        <div class="shrink-0 px-1.5 flex items-center justify-between text-[11px] text-ink-subtle">
+          <span>WallFlow · 4K 原图社区</span>
+          <button
+            type="button"
+            class="inline-flex items-center gap-1 hover:text-ink transition-colors cursor-pointer"
+            @click="scrollToTop"
+          >
+            <ArrowUp class="h-3 w-3" />
+            <span>顶部</span>
+          </button>
+        </div>
       </div>
 
       <!-- 中间：发帖引导 + 当前筛选状态 + 社区帖子流 -->
