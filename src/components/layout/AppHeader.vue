@@ -89,23 +89,23 @@ function handleSelectSearchTag(tag: TagItem): void {
 }
 
 function handleSearchSubmit(): void {
-  const q = searchText.value.trim().replace(/^#+/, '')
+  const raw = searchText.value.trim()
+  const isHashQuery = raw.startsWith('#')
+  const q = raw.replace(/^#+/, '')
   searchFocused.value = false
+  mobileMenuOpen.value = false
   if (!q) {
     void router.push({ path: '/' })
     return
   }
-  const exact = searchTags.value.find((t) => t.name.toLowerCase() === q.toLowerCase())
-  if (exact) {
-    searchText.value = ''
-    void router.push({ path: '/', query: { tag_id: exact.id } })
-    return
-  }
-  if (searchTags.value.length > 0) {
-    const first = searchTags.value[0]!
-    searchText.value = ''
-    void router.push({ path: '/', query: { tag_id: first.id } })
-    return
+  if (isHashQuery) {
+    const exact = searchTags.value.find((t) => t.name.toLowerCase() === q.toLowerCase())
+      ?? feedStore.hotTags.find((t) => t.name.toLowerCase() === q.toLowerCase())
+    if (exact) {
+      searchText.value = ''
+      void router.push({ path: '/', query: { tag_id: exact.id } })
+      return
+    }
   }
   void router.push({ path: '/', query: { q } })
 }
@@ -162,17 +162,22 @@ onUnmounted(() => {
 <template>
   <header class="sticky top-0 z-40 border-b border-line bg-white/95 backdrop-blur-sm">
     <div class="gallery-container flex h-16 items-center justify-between gap-4">
-      <!-- 左侧：Pixiv 风格蓝色品牌 + 主导航 Tab -->
+      <!-- 左侧：柔风画廊专属品牌标 + 主导航 Tab -->
       <div class="flex items-center gap-6 shrink-0">
         <RouterLink
           to="/"
-          class="group flex items-center gap-2 shrink-0"
+          class="group flex items-center gap-2.5 shrink-0"
           @click="mobileMenuOpen = false"
         >
           <span
-            class="flex h-8 w-8 items-center justify-center rounded-lg bg-accent text-white font-black text-lg tracking-tighter shadow-xs transition-transform group-hover:scale-105"
+            aria-hidden="true"
+            class="flex h-8 w-8 items-center justify-center rounded-lg bg-accent text-white shadow-xs transition-transform group-hover:scale-105"
           >
-            p
+            <svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3.5" y="4.5" width="17" height="15" rx="3" />
+              <path d="M6.5 13.5c2.2-2.2 4.3-2.2 6.5 0s4.3 2.2 4.5.2" />
+              <circle cx="9" cy="9.5" r="1.25" fill="currentColor" stroke="none" />
+            </svg>
           </span>
           <span class="text-[19px] font-extrabold tracking-tight text-accent leading-none">
             柔风画廊
@@ -271,7 +276,8 @@ onUnmounted(() => {
 
         <RouterLink
           to="/upload"
-          class="inline-flex items-center gap-1.5 h-9 rounded-full bg-surface hover:bg-surface-hover px-4 text-sm font-bold text-ink transition-colors"
+          aria-label="投稿作品"
+          class="inline-flex items-center justify-center gap-1.5 h-10 sm:h-9 min-w-10 rounded-full bg-surface hover:bg-surface-hover px-3 sm:px-4 text-sm font-bold text-ink transition-colors"
         >
           <Upload class="h-4 w-4 text-ink-muted" />
           <span class="hidden sm:inline">投稿作品</span>
@@ -366,7 +372,7 @@ onUnmounted(() => {
         <!-- 移动端菜单按钮 -->
         <button
           type="button"
-          class="md:hidden inline-flex h-9 w-9 items-center justify-center rounded-full bg-surface text-ink cursor-pointer"
+          class="md:hidden inline-flex h-10 w-10 items-center justify-center rounded-full bg-surface text-ink cursor-pointer"
           aria-label="展开菜单"
           :aria-expanded="mobileMenuOpen"
           @click="mobileMenuOpen = !mobileMenuOpen"

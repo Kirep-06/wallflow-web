@@ -124,6 +124,20 @@ function onKeyDown(e: KeyboardEvent): void {
     e.preventDefault()
     e.stopPropagation()
     closeLightbox()
+  } else if (e.key === 'Tab' && dialogRef.value) {
+    const focusables = dialogRef.value.querySelectorAll<HTMLElement>(
+      'button:not([disabled]), [href], input:not([disabled]), [tabindex]:not([tabindex="-1"])',
+    )
+    if (focusables.length === 0) return
+    const first = focusables[0]!
+    const last = focusables[focusables.length - 1]!
+    if (e.shiftKey && (document.activeElement === first || document.activeElement === dialogRef.value)) {
+      e.preventDefault()
+      last.focus()
+    } else if (!e.shiftKey && document.activeElement === last) {
+      e.preventDefault()
+      first.focus()
+    }
   } else if (e.key === 'h' || e.key === 'H') {
     e.preventDefault()
     chromeHidden.value = !chromeHidden.value
@@ -167,24 +181,24 @@ onUnmounted(() => {
         <!-- 顶栏（纯净模式下隐藏） -->
         <div
           v-if="!chromeHidden"
-          class="flex h-14 shrink-0 items-center justify-between gap-3 px-4 sm:px-6 border-b border-white/[0.07] bg-[#09090B]/95"
+          class="flex h-14 shrink-0 items-center justify-between gap-3 px-4 sm:px-6 border-b border-white/10 bg-[#09090B]/95 text-white"
         >
           <div class="min-w-0">
-            <p class="truncate text-sm font-medium text-ink">{{ title }}</p>
-            <p class="text-xs tabular-nums text-ink-subtle">
-              <span v-if="(total ?? 1) > 1" class="mr-2 font-medium text-ink">
+            <p class="truncate text-sm font-semibold text-white">{{ title }}</p>
+            <p class="text-xs tabular-nums text-white/70">
+              <span v-if="(total ?? 1) > 1" class="mr-2 font-semibold text-white">
                 {{ (currentIndex ?? 0) + 1 }} / {{ total }}
               </span>
               {{ resolution }}
-              <span v-if="zoomActual" class="ml-1.5 text-ink-muted">· 100% 原图（拖拽平移 · Esc 退出）</span>
-              <span v-else class="hidden md:inline ml-2 text-ink-subtle/80">· H 纯净 · Esc 退出</span>
+              <span v-if="zoomActual" class="ml-1.5 text-white/80">· 100% 原图（拖拽平移 · Esc 退出）</span>
+              <span v-else class="hidden md:inline ml-2 text-white/60">· H 纯净 · Esc 退出</span>
             </p>
           </div>
           <div class="flex shrink-0 items-center gap-1.5 sm:gap-2">
             <button
               type="button"
               :title="zoomActual ? '适应屏幕' : '查看 1:1 原始像素'"
-              class="inline-flex h-8 items-center gap-1.5 rounded-md border border-white/[0.12] bg-white/[0.04] px-2.5 sm:px-3 text-xs text-ink hover:bg-white/[0.1] transition-colors cursor-pointer"
+              class="inline-flex h-9 items-center gap-1.5 rounded-lg border border-white/15 bg-white/10 px-2.5 sm:px-3 text-xs font-medium text-white hover:bg-white/20 transition-colors cursor-pointer"
               @click="toggleZoom"
             >
               <Minimize2 v-if="zoomActual" class="h-3.5 w-3.5" />
@@ -195,7 +209,7 @@ onUnmounted(() => {
               type="button"
               title="隐藏顶栏进入纯净黑屏（快捷键 H）"
               aria-label="纯净黑屏模式"
-              class="inline-flex h-8 items-center gap-1.5 rounded-md border border-white/[0.12] bg-white/[0.04] px-2.5 text-xs text-ink-muted hover:text-ink hover:bg-white/[0.1] transition-colors cursor-pointer"
+              class="inline-flex h-9 items-center gap-1.5 rounded-lg border border-white/15 bg-white/10 px-2.5 text-xs font-medium text-white/85 hover:text-white hover:bg-white/20 transition-colors cursor-pointer"
               @click="chromeHidden = true"
             >
               <EyeOff class="h-3.5 w-3.5" />
@@ -203,7 +217,7 @@ onUnmounted(() => {
             </button>
             <button
               type="button"
-              class="inline-flex h-8 items-center gap-1.5 rounded-md bg-ink px-2.5 sm:px-3 text-xs font-medium text-canvas hover:bg-white transition-colors cursor-pointer"
+              class="inline-flex h-9 items-center gap-1.5 rounded-lg bg-white px-3 text-xs font-bold text-[#111111] hover:bg-white/90 transition-colors cursor-pointer"
               @click="emit('download')"
             >
               <Download class="h-3.5 w-3.5" />
@@ -212,7 +226,7 @@ onUnmounted(() => {
             <button
               type="button"
               aria-label="关闭灯箱"
-              class="flex h-8 w-8 items-center justify-center rounded-md border border-white/[0.12] bg-white/[0.04] text-ink hover:bg-white/[0.12] transition-colors cursor-pointer"
+              class="flex h-9 w-9 items-center justify-center rounded-lg border border-white/15 bg-white/10 text-white hover:bg-white/20 transition-colors cursor-pointer"
               @click="closeLightbox"
             >
               <X class="h-4 w-4" />
@@ -226,7 +240,7 @@ onUnmounted(() => {
           type="button"
           aria-label="显示工具栏"
           title="显示工具栏（快捷键 H）"
-          class="fixed top-4 right-4 z-50 inline-flex h-8 items-center gap-1.5 rounded-md border border-white/15 bg-black/75 px-3 text-xs text-ink-muted hover:text-ink transition-colors cursor-pointer"
+          class="fixed top-4 right-4 z-50 inline-flex h-9 items-center gap-1.5 rounded-lg border border-white/20 bg-black/80 px-3 text-xs font-medium text-white/90 hover:text-white hover:bg-black transition-colors cursor-pointer"
           @click="chromeHidden = false"
         >
           <Eye class="h-3.5 w-3.5" />
@@ -241,7 +255,7 @@ onUnmounted(() => {
             zoomActual ? (dragging ? 'cursor-grabbing' : 'cursor-grab') : '',
           ]"
           :style="zoomActual ? { touchAction: 'none' } : undefined"
-          @click.self="emit('close')"
+          @click.self="closeLightbox"
           @pointerdown="handlePointerDown"
           @pointermove="handlePointerMove"
           @pointerup="handlePointerUp"

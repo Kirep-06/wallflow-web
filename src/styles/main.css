@@ -7,10 +7,10 @@
   --color-surface-hover: #EBEBEB;
   --color-ink: #1F1F1F;
   --color-ink-muted: #5C5C5C;
-  --color-ink-subtle: #767676;
-  --color-accent: #0096FA;
-  --color-accent-hover: #0086E0;
-  --color-heart: #FF4060;
+  --color-ink-subtle: #666666;
+  --color-accent: #0074CC;
+  --color-accent-hover: #005FA8;
+  --color-heart: #E63354;
   --color-line: #EBEBEB;
   --font-sans: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
 }

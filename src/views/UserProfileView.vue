@@ -228,7 +228,7 @@ onMounted(() => void initPage())
         <template #action>
           <RouterLink
             to="/"
-            class="inline-flex items-center h-9 rounded-md bg-ink px-5 text-sm font-medium text-canvas hover:bg-white transition-colors"
+            class="inline-flex items-center h-10 rounded-full bg-accent px-6 text-sm font-bold text-white hover:bg-accent-hover transition-colors"
           >
             返回首页发现
           </RouterLink>

@@ -40,14 +40,14 @@ const initial = computed(() => {
   return clean.charAt(0).toUpperCase()
 })
 
-/** 暗房低饱和中性色调池（克制区分创作者，不抢画作色彩） */
+/** 亮色画廊柔和低饱和色板（浅底深字，兼顾辨识度与 ≥6:1 对比度） */
 const TONES = [
-  'bg-zinc-800 text-zinc-100 border-white/[0.14]',
-  'bg-stone-800 text-stone-100 border-stone-400/20',
-  'bg-neutral-800 text-neutral-100 border-white/[0.14]',
-  'bg-[#1C1F24] text-zinc-100 border-white/[0.14]',
-  'bg-[#211E1C] text-stone-100 border-amber-200/15',
-  'bg-[#1B2120] text-zinc-100 border-emerald-200/15',
+  'bg-[#E8F3FC] text-[#0B4F82] border-[#CBE4F8]',
+  'bg-[#FDECEF] text-[#8E1D39] border-[#F9D0D9]',
+  'bg-[#E7F6F0] text-[#0F5D40] border-[#C5E9DA]',
+  'bg-[#F1ECFD] text-[#4C2899] border-[#DDD2FA]',
+  'bg-[#FDF3E3] text-[#7D4500] border-[#F8DFB8]',
+  'bg-[#EEF2F6] text-[#334155] border-[#DCE3EC]',
 ]
 
 const toneClass = computed(() => {
@@ -80,8 +80,8 @@ const sizeClass = computed(() => {
     class="relative shrink-0 overflow-hidden rounded-full select-none flex items-center justify-center font-medium border"
     :class="[
       sizeClass,
-      ring ? 'ring-2 ring-white/15' : '',
-      !showImage ? toneClass : 'bg-surface-elevated border-white/[0.1]',
+      ring ? 'ring-2 ring-line' : '',
+      !showImage ? toneClass : 'bg-surface border-line',
     ]"
   >
     <img
