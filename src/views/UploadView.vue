@@ -254,275 +254,272 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <section class="gallery-container py-6 sm:py-8 max-w-5xl mx-auto">
-    <!-- 顶部标题 -->
-    <div class="mb-6 flex flex-wrap items-end justify-between gap-4 border-b border-white/[0.06] pb-4">
-      <div>
-        <h1 class="text-xl sm:text-2xl font-semibold tracking-tight text-ink">发布图片作品</h1>
-        <p class="mt-1 text-xs sm:text-sm text-ink-muted">
-          支持单帖一次上传 1~{{ MAX_IMAGES }} 张任意比例静态图（JPG / PNG / WebP，单张 ≤ 20 MB），首张将作为帖子封面。
-        </p>
+  <div class="bg-[#F5F5F5] min-h-[calc(100vh-64px)] py-6 sm:py-8">
+    <section class="gallery-container max-w-5xl mx-auto">
+      <div class="mb-6 flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 class="text-2xl font-extrabold tracking-tight text-ink">投稿作品</h1>
+          <p class="mt-1 text-xs sm:text-sm text-ink-muted">
+            支持单帖上传 1~{{ MAX_IMAGES }} 张任意比例静态图（JPG / PNG / WebP，单张 ≤ 20 MB），支持自由创建新标签。
+          </p>
+        </div>
+        <span class="text-xs font-bold text-ink-subtle tabular-nums">
+          已选 {{ draftImages.length }} / {{ MAX_IMAGES }} 张
+        </span>
       </div>
-      <span class="text-xs text-ink-subtle tabular-nums">
-        已选 {{ draftImages.length }} / {{ MAX_IMAGES }} 张
-      </span>
-    </div>
 
-    <div class="grid grid-cols-1 lg:grid-cols-[minmax(0,1.25fr)_380px] gap-6 items-start">
-      <!-- 左侧：多图拖拽上传与九宫格预览 -->
-      <div class="space-y-4">
-        <button
-          v-if="remainingSlots > 0"
-          type="button"
-          class="w-full rounded-2xl border border-dashed transition-colors p-6 sm:p-8 text-center cursor-pointer"
-          :class="
-            dragging
-              ? 'border-white/50 bg-white/[0.06]'
-              : 'border-white/[0.14] bg-surface hover:border-white/30 hover:bg-surface-elevated'
-          "
-          @dragover.prevent="dragging = true"
-          @dragleave.prevent="dragging = false"
-          @drop.prevent="onDrop"
-          @click="fileInputRef?.click()"
-        >
-          <span
-            class="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl border border-white/[0.1] bg-canvas text-ink-muted"
-          >
-            <ImagePlus class="h-5 w-5" />
-          </span>
-          <span class="block text-sm font-medium text-ink">
-            {{ draftImages.length === 0 ? '点击或拖拽图片到此处上传' : `继续添加图片（还可添加 ${remainingSlots} 张）` }}
-          </span>
-          <span class="mt-1 block text-xs text-ink-subtle">
-            不限宽高比（分辨率 ≥ 100×100），支持批量多选原图直传七牛云
-          </span>
-        </button>
-
-        <!-- 已选多图网格预览 -->
-        <div v-if="draftImages.length > 0" class="grid grid-cols-2 sm:grid-cols-3 gap-3">
-          <div
-            v-for="(img, idx) in draftImages"
-            :key="img.uid"
-            class="group relative overflow-hidden rounded-xl border bg-surface"
+      <div class="grid grid-cols-1 lg:grid-cols-[minmax(0,1.25fr)_380px] gap-6 items-start">
+        <!-- 左侧：多图拖拽上传与网格预览 -->
+        <div class="space-y-4">
+          <button
+            v-if="remainingSlots > 0"
+            type="button"
+            class="w-full rounded-2xl border-2 border-dashed transition-colors p-8 text-center cursor-pointer"
             :class="
-              img.inspection.errors.length > 0
-                ? 'border-rose-500/50'
-                : idx === 0
-                  ? 'border-white/30'
-                  : 'border-white/[0.08]'
+              dragging
+                ? 'border-accent bg-[#EAF5FF]'
+                : 'border-[#D4D4D8] bg-white hover:border-accent/60 hover:bg-[#FAFAFA]'
             "
+            @dragover.prevent="dragging = true"
+            @dragleave.prevent="dragging = false"
+            @drop.prevent="onDrop"
+            @click="fileInputRef?.click()"
           >
-            <div class="aspect-4/3 bg-[#070709] overflow-hidden">
-              <img :src="img.previewUrl" :alt="img.file.name" class="h-full w-full object-cover" />
-            </div>
-
             <span
-              class="absolute top-2 left-2 rounded-md px-1.5 py-0.5 text-[10px] font-semibold"
+              class="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-[#EAF5FF] text-accent"
+            >
+              <ImagePlus class="h-5 w-5" />
+            </span>
+            <span class="block text-sm font-bold text-ink">
+              {{ draftImages.length === 0 ? '点击或拖拽图片到此处上传' : `继续添加图片（还可添加 ${remainingSlots} 张）` }}
+            </span>
+            <span class="mt-1 block text-xs text-ink-subtle">
+              不限宽高比（分辨率 ≥ 100×100），原图无损直传
+            </span>
+          </button>
+
+          <div v-if="draftImages.length > 0" class="grid grid-cols-2 sm:grid-cols-3 gap-3.5">
+            <div
+              v-for="(img, idx) in draftImages"
+              :key="img.uid"
+              class="group relative overflow-hidden rounded-xl border bg-white shadow-xs"
               :class="
-                idx === 0
-                  ? 'bg-ink text-canvas'
-                  : 'bg-black/75 border border-white/15 text-white/85'
+                img.inspection.errors.length > 0
+                  ? 'border-rose-400'
+                  : idx === 0
+                    ? 'border-accent'
+                    : 'border-line'
               "
             >
-              {{ idx === 0 ? '封面' : `#${idx + 1}` }}
-            </span>
-
-            <button
-              type="button"
-              :disabled="isSubmitting"
-              title="移除此图"
-              class="absolute top-2 right-2 h-6 w-6 rounded-full bg-black/80 border border-white/15 flex items-center justify-center text-white/85 hover:bg-rose-500 hover:border-rose-400 transition-colors cursor-pointer disabled:opacity-40"
-              @click="removeImage(img.uid)"
-            >
-              <X class="h-3.5 w-3.5" />
-            </button>
-
-            <div class="p-2.5 space-y-1">
-              <div class="flex items-center justify-between gap-1 text-[11px]">
-                <span class="tabular-nums text-ink-muted truncate">
-                  {{ img.inspection.width }}×{{ img.inspection.height }}
-                </span>
+              <div class="aspect-square bg-surface overflow-hidden">
+                <img :src="img.previewUrl" :alt="img.file.name" class="h-full w-full object-cover" />
               </div>
 
-              <div class="flex items-center justify-between gap-1 text-[11px] text-ink-subtle">
-                <span class="tabular-nums">{{ formatBytes(img.file.size) }}</span>
-                <button
-                  v-if="idx > 0 && !isSubmitting"
-                  type="button"
-                  class="inline-flex items-center gap-0.5 text-ink-muted hover:text-ink transition-colors cursor-pointer"
-                  @click="setAsCover(img.uid)"
-                >
-                  <ArrowUpLeft class="h-3 w-3" />
-                  <span>设封面</span>
-                </button>
-              </div>
-
-              <p
-                v-if="img.inspection.errors.length > 0"
-                class="flex items-start gap-1 text-[11px] text-rose-400 leading-snug pt-0.5"
+              <span
+                class="absolute top-2 left-2 rounded-full px-2 py-0.5 text-[10px] font-bold"
+                :class="
+                  idx === 0
+                    ? 'bg-accent text-white'
+                    : 'bg-black/65 text-white'
+                "
               >
-                <AlertCircle class="h-3.5 w-3.5 shrink-0 mt-0.5" />
-                <span>{{ img.inspection.errors[0] }}</span>
-              </p>
-              <p
-                v-else
-                class="flex items-center gap-1 text-[11px] text-emerald-400/90 pt-0.5"
-              >
-                <CheckCircle2 class="h-3 w-3 shrink-0" />
-                <span>校验通过</span>
-              </p>
-            </div>
-          </div>
-        </div>
+                {{ idx === 0 ? '封面' : `#${idx + 1}` }}
+              </span>
 
-        <input
-          ref="fileInputRef"
-          type="file"
-          multiple
-          accept="image/jpeg,image/png,image/webp"
-          class="hidden"
-          @change="onFileChange"
-        />
-      </div>
-
-      <!-- 右侧：帖子信息与标签表单 -->
-      <form
-        class="rounded-2xl border border-white/[0.08] bg-surface p-5 space-y-4 lg:sticky lg:top-20"
-        @submit.prevent="handleSubmit"
-      >
-        <div class="space-y-1.5">
-          <div class="flex items-center justify-between">
-            <label for="wp-title" class="text-xs font-medium text-ink-muted">作品标题 *</label>
-            <span class="text-[11px] tabular-nums text-ink-subtle">{{ title.trim().length }} / 80</span>
-          </div>
-          <input
-            id="wp-title"
-            v-model="title"
-            required
-            maxlength="80"
-            placeholder="给这组作品起个标题..."
-            class="w-full h-9 rounded-lg border border-white/[0.1] bg-canvas px-3 text-sm text-ink placeholder:text-ink-subtle focus:outline-none focus:border-white/30"
-          />
-        </div>
-
-        <div class="space-y-1.5">
-          <div class="flex items-center justify-between">
-            <label for="wp-desc" class="text-xs font-medium text-ink-muted">作品描述（可选）</label>
-            <span class="text-[11px] tabular-nums text-ink-subtle">{{ description.trim().length }} / 500</span>
-          </div>
-          <textarea
-            id="wp-desc"
-            v-model="description"
-            rows="3"
-            maxlength="500"
-            placeholder="写点画师出处、创作灵感或说明，将直接展示在首页帖子卡片上..."
-            class="w-full rounded-lg border border-white/[0.1] bg-canvas px-3 py-2 text-xs leading-relaxed text-ink placeholder:text-ink-subtle focus:outline-none focus:border-white/30 resize-none"
-          />
-        </div>
-
-        <!-- 标签输入（Pixiv 风格，最多 10 个，支持自由输入 + 热门点选） -->
-        <div class="space-y-2">
-          <div class="flex items-center justify-between">
-            <label for="wp-tags" class="text-xs font-medium text-ink-muted">标签（可选，最多 {{ MAX_TAGS }} 个）</label>
-            <span class="text-[11px] tabular-nums text-ink-subtle">{{ tags.length }} / {{ MAX_TAGS }}</span>
-          </div>
-
-          <div class="flex items-center gap-1.5">
-            <div class="relative flex-1 min-w-0">
-              <Hash class="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-ink-subtle" />
-              <input
-                id="wp-tags"
-                v-model="tagInput"
-                type="text"
-                maxlength="24"
-                :disabled="tags.length >= MAX_TAGS || isSubmitting"
-                placeholder="输入标签后按回车添加..."
-                class="w-full h-9 rounded-lg border border-white/[0.1] bg-canvas pl-8 pr-3 text-xs text-ink placeholder:text-ink-subtle focus:outline-none focus:border-white/30 disabled:opacity-50"
-                @keydown="handleTagKeydown"
-              />
-            </div>
-            <button
-              type="button"
-              :disabled="!tagInput.trim() || tags.length >= MAX_TAGS || isSubmitting"
-              class="h-9 rounded-lg border border-white/[0.1] bg-white/[0.04] px-3 text-xs font-medium text-ink hover:bg-white/[0.09] transition-colors cursor-pointer disabled:opacity-40"
-              @click="addTag(tagInput)"
-            >
-              添加
-            </button>
-          </div>
-
-          <p v-if="tagError" class="text-[11px] text-rose-400">{{ tagError }}</p>
-
-          <!-- 已添加标签 -->
-          <div v-if="tags.length > 0" class="flex flex-wrap gap-1.5 pt-0.5">
-            <span
-              v-for="tag in tags"
-              :key="tag"
-              class="inline-flex items-center gap-1 rounded-md border border-white/15 bg-white/[0.07] px-2 py-1 text-xs text-ink"
-            >
-              <span>#{{ tag }}</span>
               <button
-                type="button"
-                :aria-label="`移除标签 ${tag}`"
-                class="text-ink-subtle hover:text-white cursor-pointer"
-                @click="removeTag(tag)"
-              >
-                <X class="h-3 w-3" />
-              </button>
-            </span>
-          </div>
-
-          <!-- 热门标签快速点选 -->
-          <div v-if="suggestedTags.length > 0 && tags.length < MAX_TAGS" class="space-y-1.5 pt-1">
-            <p class="text-[11px] text-ink-subtle">热门标签推荐（点击添加）</p>
-            <div class="flex flex-wrap gap-1.5">
-              <button
-                v-for="tag in suggestedTags"
-                :key="tag.id"
                 type="button"
                 :disabled="isSubmitting"
-                class="inline-flex items-center gap-0.5 rounded-md border border-white/[0.08] bg-canvas px-2 py-0.5 text-[11px] text-ink-muted hover:text-ink hover:border-white/20 transition-colors cursor-pointer"
-                @click="addTag(tag.name)"
+                title="移除此图"
+                class="absolute top-2 right-2 h-6 w-6 rounded-full bg-black/65 flex items-center justify-center text-white hover:bg-rose-500 transition-colors cursor-pointer disabled:opacity-40"
+                @click="removeImage(img.uid)"
               >
-                <Plus class="h-2.5 w-2.5" />
-                <span>{{ tag.name }}</span>
+                <X class="h-3.5 w-3.5" />
               </button>
+
+              <div class="p-2.5 space-y-1">
+                <div class="flex items-center justify-between gap-1 text-[11px]">
+                  <span class="tabular-nums font-medium text-ink-muted truncate">
+                    {{ img.inspection.width }}×{{ img.inspection.height }}
+                  </span>
+                </div>
+
+                <div class="flex items-center justify-between gap-1 text-[11px] text-ink-subtle">
+                  <span class="tabular-nums">{{ formatBytes(img.file.size) }}</span>
+                  <button
+                    v-if="idx > 0 && !isSubmitting"
+                    type="button"
+                    class="inline-flex items-center gap-0.5 font-medium text-accent hover:underline cursor-pointer"
+                    @click="setAsCover(img.uid)"
+                  >
+                    <ArrowUpLeft class="h-3 w-3" />
+                    <span>设封面</span>
+                  </button>
+                </div>
+
+                <p
+                  v-if="img.inspection.errors.length > 0"
+                  class="flex items-start gap-1 text-[11px] text-rose-600 leading-snug pt-0.5"
+                >
+                  <AlertCircle class="h-3.5 w-3.5 shrink-0 mt-0.5" />
+                  <span>{{ img.inspection.errors[0] }}</span>
+                </p>
+                <p
+                  v-else
+                  class="flex items-center gap-1 text-[11px] text-emerald-600 pt-0.5"
+                >
+                  <CheckCircle2 class="h-3 w-3 shrink-0" />
+                  <span>校验通过</span>
+                </p>
+              </div>
             </div>
           </div>
+
+          <input
+            ref="fileInputRef"
+            type="file"
+            multiple
+            accept="image/jpeg,image/png,image/webp"
+            class="hidden"
+            @change="onFileChange"
+          />
         </div>
 
-        <!-- 上传进度条 -->
-        <div v-if="isSubmitting" class="space-y-1.5 pt-1">
-          <div class="flex items-center justify-between text-xs text-ink-muted">
-            <span class="inline-flex items-center gap-1.5">
-              <Loader2 class="h-3.5 w-3.5 animate-spin" />
-              <span>{{ stageLabel }}</span>
-            </span>
-          </div>
-          <div class="h-1.5 w-full overflow-hidden rounded-full bg-white/[0.08]">
-            <div
-              class="h-full bg-ink transition-all duration-200"
-              :style="{ width: `${uploadStage === 'publishing' ? 100 : currentUploadPercent}%` }"
+        <!-- 右侧：作品信息与自由标签表单 -->
+        <form
+          class="rounded-2xl border border-line bg-white p-5 space-y-4 lg:sticky lg:top-20 shadow-xs"
+          @submit.prevent="handleSubmit"
+        >
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between">
+              <label for="wp-title" class="text-xs font-bold text-ink">作品标题 *</label>
+              <span class="text-[11px] tabular-nums text-ink-subtle">{{ title.trim().length }} / 80</span>
+            </div>
+            <input
+              id="wp-title"
+              v-model="title"
+              required
+              maxlength="80"
+              placeholder="给这组作品起个标题..."
+              class="w-full h-10 rounded-xl border border-transparent bg-surface px-3.5 text-sm text-ink placeholder:text-ink-subtle focus:bg-white focus:border-accent focus:outline-none transition-colors"
             />
           </div>
-        </div>
 
-        <p v-if="formError" class="text-xs text-rose-400">
-          {{ formError }}
-        </p>
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between">
+              <label for="wp-desc" class="text-xs font-bold text-ink">作品说明（可选）</label>
+              <span class="text-[11px] tabular-nums text-ink-subtle">{{ description.trim().length }} / 500</span>
+            </div>
+            <textarea
+              id="wp-desc"
+              v-model="description"
+              rows="3"
+              maxlength="500"
+              placeholder="写点画师出处、创作灵感或说明..."
+              class="w-full rounded-xl border border-transparent bg-surface px-3.5 py-2.5 text-xs leading-relaxed text-ink placeholder:text-ink-subtle focus:bg-white focus:border-accent focus:outline-none resize-none transition-colors"
+            />
+          </div>
 
-        <button
-          type="submit"
-          :disabled="!canSubmit"
-          class="w-full h-10 rounded-lg bg-ink text-canvas font-semibold text-sm flex items-center justify-center gap-2 hover:bg-white transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
-        >
-          <Loader2 v-if="isSubmitting" class="h-4 w-4 animate-spin" />
-          <CloudUpload v-else class="h-4 w-4" />
-          <span>
-            {{ isSubmitting ? '发布中...' : `发布作品（${draftImages.length} 张图片）` }}
-          </span>
-        </button>
-      </form>
-    </div>
-  </section>
+          <!-- 自由标签输入（支持创建任意新标签） -->
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <label for="wp-tags" class="text-xs font-bold text-ink">标签（可自由创建，最多 {{ MAX_TAGS }} 个）</label>
+              <span class="text-[11px] tabular-nums text-ink-subtle">{{ tags.length }} / {{ MAX_TAGS }}</span>
+            </div>
+
+            <div class="flex items-center gap-1.5">
+              <div class="relative flex-1 min-w-0">
+                <Hash class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-accent" />
+                <input
+                  id="wp-tags"
+                  v-model="tagInput"
+                  type="text"
+                  maxlength="24"
+                  :disabled="tags.length >= MAX_TAGS || isSubmitting"
+                  placeholder="输入任意标签名按回车创建..."
+                  class="w-full h-9 rounded-full border border-transparent bg-surface pl-8 pr-3 text-xs text-ink placeholder:text-ink-subtle focus:bg-white focus:border-accent focus:outline-none disabled:opacity-50 transition-colors"
+                  @keydown="handleTagKeydown"
+                />
+              </div>
+              <button
+                type="button"
+                :disabled="!tagInput.trim() || tags.length >= MAX_TAGS || isSubmitting"
+                class="h-9 rounded-full bg-surface hover:bg-surface-hover px-3.5 text-xs font-bold text-ink transition-colors cursor-pointer disabled:opacity-40"
+                @click="addTag(tagInput)"
+              >
+                添加
+              </button>
+            </div>
+
+            <p v-if="tagError" class="text-[11px] text-rose-600">{{ tagError }}</p>
+
+            <div v-if="tags.length > 0" class="flex flex-wrap gap-1.5 pt-0.5">
+              <span
+                v-for="tag in tags"
+                :key="tag"
+                class="inline-flex items-center gap-1 rounded-lg bg-[#EAF5FF] px-2.5 py-1 text-xs font-bold text-[#0073C7]"
+              >
+                <span>#{{ tag }}</span>
+                <button
+                  type="button"
+                  :aria-label="`移除标签 ${tag}`"
+                  class="text-[#0073C7]/70 hover:text-[#0073C7] cursor-pointer"
+                  @click="removeTag(tag)"
+                >
+                  <X class="h-3 w-3" />
+                </button>
+              </span>
+            </div>
+
+            <div v-if="suggestedTags.length > 0 && tags.length < MAX_TAGS" class="space-y-1.5 pt-1">
+              <p class="text-[11px] text-ink-subtle">热门标签（点击快速添加）</p>
+              <div class="flex flex-wrap gap-1.5">
+                <button
+                  v-for="tag in suggestedTags"
+                  :key="tag.id"
+                  type="button"
+                  :disabled="isSubmitting"
+                  class="inline-flex items-center gap-0.5 rounded-lg bg-surface px-2.5 py-1 text-[11px] font-medium text-ink-muted hover:text-ink hover:bg-surface-hover transition-colors cursor-pointer"
+                  @click="addTag(tag.name)"
+                >
+                  <Plus class="h-2.5 w-2.5" />
+                  <span>{{ tag.name }}</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div v-if="isSubmitting" class="space-y-1.5 pt-1">
+            <div class="flex items-center justify-between text-xs text-ink-muted">
+              <span class="inline-flex items-center gap-1.5">
+                <Loader2 class="h-3.5 w-3.5 animate-spin text-accent" />
+                <span>{{ stageLabel }}</span>
+              </span>
+            </div>
+            <div class="h-1.5 w-full overflow-hidden rounded-full bg-surface">
+              <div
+                class="h-full bg-accent transition-all duration-200"
+                :style="{ width: `${uploadStage === 'publishing' ? 100 : currentUploadPercent}%` }"
+              />
+            </div>
+          </div>
+
+          <p v-if="formError" class="text-xs text-rose-600">
+            {{ formError }}
+          </p>
+
+          <button
+            type="submit"
+            :disabled="!canSubmit"
+            class="w-full h-10 rounded-full bg-accent text-white font-bold text-sm flex items-center justify-center gap-2 hover:bg-accent-hover transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+          >
+            <Loader2 v-if="isSubmitting" class="h-4 w-4 animate-spin" />
+            <CloudUpload v-else class="h-4 w-4" />
+            <span>
+              {{ isSubmitting ? '发布中...' : `发布作品（${draftImages.length} 张）` }}
+            </span>
+          </button>
+        </form>
+      </div>
+    </section>
+  </div>
 </template>

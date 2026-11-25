@@ -268,325 +268,324 @@ onMounted(() => void loadDetail())
 </script>
 
 <template>
-  <section class="gallery-container py-5 sm:py-7">
-    <!-- 顶部面包屑导航 -->
-    <div class="mb-5 flex items-center justify-between gap-3">
-      <button
-        type="button"
-        class="inline-flex items-center gap-1.5 h-8 rounded-md border border-white/[0.08] bg-white/[0.03] px-3 text-xs font-medium text-ink-muted hover:text-ink hover:bg-white/[0.08] transition-colors cursor-pointer"
-        @click="goBack"
-      >
-        <ArrowLeft class="h-3.5 w-3.5" />
-        <span>返回画廊</span>
-      </button>
+  <div class="bg-[#F5F5F5] min-h-[calc(100vh-64px)] py-6">
+    <section class="gallery-container">
+      <!-- 顶部面包屑导航 -->
+      <div class="mb-4 flex items-center justify-between gap-3">
+        <button
+          type="button"
+          class="inline-flex items-center gap-1.5 h-9 rounded-full border border-line bg-white px-4 text-xs font-bold text-ink-muted hover:text-ink hover:bg-surface transition-colors cursor-pointer"
+          @click="goBack"
+        >
+          <ArrowLeft class="h-3.5 w-3.5" />
+          <span>返回画廊</span>
+        </button>
 
-      <button
-        v-if="isOwner"
-        type="button"
-        class="inline-flex items-center gap-1.5 h-8 rounded-md border border-rose-500/25 bg-rose-500/10 px-3 text-xs font-medium text-rose-300 hover:bg-rose-500/18 transition-colors cursor-pointer"
-        @click="deleteDialogOpen = true"
-      >
-        <Trash2 class="h-3.5 w-3.5" />
-        <span>删除作品</span>
-      </button>
-    </div>
-
-    <!-- 骨架态 -->
-    <div v-if="loading" class="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_360px] gap-6">
-      <div class="space-y-6">
-        <div class="w-full aspect-video rounded-xl skeleton-shimmer" />
-        <div class="h-44 rounded-xl skeleton-shimmer" />
+        <button
+          v-if="isOwner"
+          type="button"
+          class="inline-flex items-center gap-1.5 h-9 rounded-full border border-rose-200 bg-white px-4 text-xs font-bold text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
+          @click="deleteDialogOpen = true"
+        >
+          <Trash2 class="h-3.5 w-3.5" />
+          <span>删除作品</span>
+        </button>
       </div>
-      <div class="h-96 rounded-xl skeleton-shimmer" />
-    </div>
 
-    <!-- 404 空态 -->
-    <EmptyState
-      v-else-if="notFound || !wallpaper"
-      title="壁纸不存在或已被删除"
-      description="该作品可能已被作者下架或链接有误，回到画廊发现更多高清壁纸吧。"
-    >
-      <template #action>
-        <RouterLink
-          to="/"
-          class="inline-flex items-center h-9 rounded-md bg-ink px-5 text-sm font-medium text-canvas hover:bg-white transition-colors"
-        >
-          返回首页发现
-        </RouterLink>
-      </template>
-    </EmptyState>
+      <!-- 骨架态 -->
+      <div v-if="loading" class="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_340px] gap-6">
+        <div class="space-y-6">
+          <div class="w-full aspect-video rounded-2xl skeleton-shimmer" />
+          <div class="h-44 rounded-2xl skeleton-shimmer" />
+        </div>
+        <div class="h-96 rounded-2xl skeleton-shimmer" />
+      </div>
 
-    <!-- 详情双栏主体 -->
-    <div
-      v-else
-      class="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_360px] xl:grid-cols-[minmax(0,1fr)_380px] gap-6 items-start"
-    >
-      <!-- 左侧：暗房大图展台 + 作品简介 + 评论区 -->
-      <div class="space-y-6 min-w-0">
-        <!-- 展台画布（缩略图渐进占位 -> 原图平滑切入） -->
-        <div
-          class="group relative overflow-hidden rounded-xl border border-white/[0.07] flex items-center justify-center p-2 sm:p-4 min-h-[280px]"
-          :class="rawLoaded ? 'bg-[#050506]' : 'skeleton-shimmer'"
-        >
-          <img
-            v-if="!rawLoaded && currentImage?.thumb_url"
-            :src="currentImage.thumb_url"
-            alt=""
-            aria-hidden="true"
-            class="max-h-[76vh] w-auto max-w-full rounded-lg object-contain blur-xs opacity-70"
-          />
-          <img
-            v-if="currentImage"
-            :src="currentImage.raw_url"
-            :alt="wallpaper.title"
-            class="max-h-[76vh] w-auto max-w-full rounded-lg object-contain cursor-zoom-in transition-opacity duration-300"
-            :class="rawLoaded ? 'opacity-100' : 'opacity-0 absolute'"
-            @load="rawLoaded = true"
-            @click="lightboxOpen = true"
-          />
+      <!-- 404 空态 -->
+      <EmptyState
+        v-else-if="notFound || !wallpaper"
+        title="作品不存在或已被删除"
+        description="该作品可能已被作者下架或链接有误，回到首页发现更多插画吧。"
+      >
+        <template #action>
+          <RouterLink
+            to="/"
+            class="inline-flex items-center h-10 rounded-full bg-accent px-6 text-sm font-bold text-white hover:bg-accent-hover transition-colors"
+          >
+            返回首页
+          </RouterLink>
+        </template>
+      </EmptyState>
 
-          <div class="pointer-events-none absolute top-3.5 left-3.5 flex items-center gap-1.5">
-            <span
+      <!-- Pixiv 经典双栏详情主体 -->
+      <div
+        v-else
+        class="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-[minmax(0,1fr)_360px] gap-6 items-start"
+      >
+        <!-- 左侧：白色展台卡片 + 作品信息 + 评论区 -->
+        <div class="space-y-5 min-w-0">
+          <!-- 原图展台（100% 原比例，点击放大 1:1 灯箱） -->
+          <div class="rounded-2xl border border-line bg-white overflow-hidden">
+            <div
+              class="group relative flex items-center justify-center p-3 sm:p-5 min-h-[300px]"
+              :class="rawLoaded ? 'bg-[#FAFAFA]' : 'skeleton-shimmer'"
+            >
+              <img
+                v-if="!rawLoaded && currentImage?.thumb_url"
+                :src="currentImage.thumb_url"
+                alt=""
+                aria-hidden="true"
+                class="max-h-[78vh] w-auto max-w-full rounded-lg object-contain blur-xs opacity-75"
+              />
+              <img
+                v-if="currentImage"
+                :src="currentImage.raw_url"
+                :alt="wallpaper.title"
+                class="max-h-[78vh] w-auto max-w-full rounded-lg object-contain cursor-zoom-in transition-opacity duration-300 shadow-xs"
+                :class="rawLoaded ? 'opacity-100' : 'opacity-0 absolute'"
+                @load="rawLoaded = true"
+                @click="lightboxOpen = true"
+              />
+
+              <div class="pointer-events-none absolute top-3.5 left-3.5 flex items-center gap-1.5">
+                <span
+                  v-if="detailImages.length > 1"
+                  class="inline-flex h-6 items-center rounded-full bg-black/65 px-2.5 text-[11px] font-bold tabular-nums text-white"
+                >
+                  {{ activeImageIndex + 1 }} / {{ detailImages.length }}
+                </span>
+                <span
+                  class="inline-flex h-6 items-center rounded-full bg-black/60 px-2.5 text-[11px] font-medium tabular-nums text-white"
+                >
+                  {{ resolutionText }}
+                </span>
+              </div>
+
+              <button
+                type="button"
+                title="全屏检视（支持 1:1 像素与拖拽）"
+                class="absolute bottom-3.5 right-3.5 inline-flex items-center gap-1.5 h-8 rounded-full bg-black/70 px-3.5 text-xs font-bold text-white opacity-90 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100 hover:bg-black transition-opacity cursor-pointer"
+                @click="lightboxOpen = true"
+              >
+                <Maximize2 class="h-3.5 w-3.5" />
+                <span>原图检视</span>
+              </button>
+            </div>
+
+            <!-- 多图缩略图切换条 -->
+            <div
               v-if="detailImages.length > 1"
-              class="inline-flex h-6 items-center rounded bg-black/80 border border-white/15 px-2 text-[11px] font-semibold tabular-nums text-white"
+              class="flex items-center gap-2 overflow-x-auto no-scrollbar border-t border-line bg-white px-4 py-3"
             >
-              {{ activeImageIndex + 1 }} / {{ detailImages.length }}
-            </span>
-            <span
-              class="inline-flex h-6 items-center rounded bg-black/75 border border-white/10 px-2 text-[11px] tabular-nums text-white/85"
-            >
-              {{ resolutionText }}
-            </span>
-          </div>
+              <button
+                v-for="(img, idx) in detailImages"
+                :key="img.id || idx"
+                type="button"
+                class="relative h-16 w-16 shrink-0 overflow-hidden rounded-lg border-2 transition-all cursor-pointer"
+                :class="
+                  idx === activeImageIndex
+                    ? 'border-accent opacity-100'
+                    : 'border-transparent opacity-60 hover:opacity-100'
+                "
+                @click="selectDetailImage(idx)"
+              >
+                <img :src="img.thumb_url" :alt="`${wallpaper.title} - ${idx + 1}`" class="h-full w-full object-cover" />
+              </button>
+            </div>
 
-          <button
-            type="button"
-            title="全屏检视（支持 1:1 像素与拖拽）"
-            class="absolute bottom-3.5 right-3.5 inline-flex items-center gap-1.5 h-8 rounded-md border border-white/15 bg-black/80 px-3 text-xs font-medium text-white opacity-90 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100 hover:bg-black transition-opacity cursor-pointer"
-            @click="lightboxOpen = true"
-          >
-            <Maximize2 class="h-3.5 w-3.5" />
-            <span>全屏检视</span>
-          </button>
-        </div>
+            <!-- Pixiv 风格底部标题、简介与蓝色标签条 -->
+            <div class="p-5 sm:p-6 space-y-4 border-t border-line">
+              <div class="flex flex-wrap items-start justify-between gap-4">
+                <div class="space-y-1.5 min-w-0">
+                  <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-ink leading-snug">
+                    {{ wallpaper.title }}
+                  </h1>
+                  <div class="flex flex-wrap items-center gap-3 text-xs text-ink-subtle">
+                    <span class="inline-flex items-center gap-1">
+                      <Calendar class="h-3.5 w-3.5" />
+                      {{ formatFullDate(wallpaper.created_at) }}
+                    </span>
+                    <span class="tabular-nums">{{ resolutionText }}</span>
+                    <span class="tabular-nums">{{ formatCount(wallpaper.download_count) }} 次下载</span>
+                  </div>
+                </div>
 
-        <!-- 多图缩略图切换条（当帖子含多张壁纸时展示） -->
-        <div
-          v-if="detailImages.length > 1"
-          class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1"
-        >
-          <button
-            v-for="(img, idx) in detailImages"
-            :key="img.id || idx"
-            type="button"
-            class="relative h-16 w-24 shrink-0 overflow-hidden rounded-lg border transition-all cursor-pointer"
-            :class="
-              idx === activeImageIndex
-                ? 'border-ink ring-1 ring-ink/60 opacity-100'
-                : 'border-white/[0.1] opacity-60 hover:opacity-95'
-            "
-            @click="selectDetailImage(idx)"
-          >
-            <img :src="img.thumb_url" :alt="`${wallpaper.title} - ${idx + 1}`" class="h-full w-full object-cover" />
-          </button>
-        </div>
+                <!-- Pixiv 互动按钮组 -->
+                <div class="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    :disabled="likeLock"
+                    :aria-pressed="wallpaper.is_liked"
+                    class="h-10 rounded-full border px-4 text-sm font-bold inline-flex items-center gap-1.5 transition-colors active:scale-95 cursor-pointer disabled:opacity-60"
+                    :class="
+                      wallpaper.is_liked
+                        ? 'border-rose-200 bg-rose-50 text-heart'
+                        : 'border-line bg-white text-ink-muted hover:bg-surface hover:text-ink'
+                    "
+                    @click="handleToggleLike"
+                  >
+                    <Heart
+                      class="h-4 w-4"
+                      :class="wallpaper.is_liked ? 'fill-heart text-heart' : ''"
+                    />
+                    <span class="tabular-nums">{{ formatCount(wallpaper.like_count) }}</span>
+                  </button>
 
-        <!-- 作品简介（若有） -->
-        <div v-if="wallpaper.description" class="border-t border-white/[0.06] pt-5">
-          <h2 class="text-xs font-medium tracking-wider text-ink-subtle mb-2">作品说明</h2>
-          <p class="text-sm leading-relaxed text-ink-muted whitespace-pre-wrap max-w-[70ch]">
-            {{ wallpaper.description }}
-          </p>
-        </div>
+                  <button
+                    type="button"
+                    :disabled="favLock"
+                    :aria-pressed="wallpaper.is_favorited"
+                    class="h-10 rounded-full border px-4 text-sm font-bold inline-flex items-center gap-1.5 transition-colors active:scale-95 cursor-pointer disabled:opacity-60"
+                    :class="
+                      wallpaper.is_favorited
+                        ? 'border-amber-200 bg-amber-50 text-amber-600'
+                        : 'border-line bg-white text-ink-muted hover:bg-surface hover:text-ink'
+                    "
+                    @click="handleToggleFavorite"
+                  >
+                    <Bookmark
+                      class="h-4 w-4"
+                      :class="wallpaper.is_favorited ? 'fill-amber-500 text-amber-500' : ''"
+                    />
+                    <span class="tabular-nums">{{ formatCount(wallpaper.fav_count) }}</span>
+                  </button>
+                </div>
+              </div>
 
-        <!-- 评论区 -->
-        <CommentSection
-          :wallpaper-id="wallpaper.id"
-          :wallpaper-author-id="wallpaper.author.id"
-          :total-count="wallpaper.comment_count"
-          @count-delta="handleCommentDelta"
-        />
-      </div>
+              <p
+                v-if="wallpaper.description"
+                class="text-sm leading-relaxed text-ink-muted whitespace-pre-wrap max-w-[70ch]"
+              >
+                {{ wallpaper.description }}
+              </p>
 
-      <!-- 右侧：单一连续暗房信息侧栏（消除卡片套卡片） -->
-      <aside class="lg:sticky lg:top-20 rounded-xl border border-white/[0.08] bg-surface divide-y divide-white/[0.06]">
-        <!-- 1. 标题与主操作 -->
-        <div class="p-5 space-y-4">
-          <div>
-            <h1 class="text-lg sm:text-xl font-semibold leading-snug tracking-tight text-ink">
-              {{ wallpaper.title }}
-            </h1>
-            <div class="mt-1.5 flex flex-wrap items-center gap-3 text-xs text-ink-subtle">
-              <span class="inline-flex items-center gap-1">
-                <Calendar class="h-3.5 w-3.5" />
-                {{ formatFullDate(wallpaper.created_at) }}
-              </span>
-              <span class="tabular-nums">{{ formatCount(wallpaper.download_count) }} 次下载</span>
+              <!-- Pixiv 蓝色可点击标签 -->
+              <div v-if="wallpaper.tags.length > 0" class="flex flex-wrap gap-2 pt-1">
+                <RouterLink
+                  v-for="tag in wallpaper.tags"
+                  :key="tag.id"
+                  :to="{ path: '/', query: { tag_id: tag.id } }"
+                  class="rounded-lg bg-[#EAF5FF] px-3 py-1 text-xs font-bold text-[#0073C7] hover:bg-[#D8EEFF] transition-colors"
+                >
+                  #{{ tag.name }}
+                </RouterLink>
+              </div>
             </div>
           </div>
 
-          <!-- 原图下载主按钮 -->
-          <button
-            type="button"
-            class="w-full h-10 rounded-lg bg-ink text-canvas font-semibold text-sm flex items-center justify-center gap-2 hover:bg-white active:scale-[0.99] transition-colors cursor-pointer"
-            @click="handleDownloadRaw"
-          >
-            <Download class="h-4 w-4" />
-            <span>下载原图（{{ formatBytes(currentImage?.size_bytes || wallpaper.size_bytes) }}）</span>
-          </button>
-
-          <!-- 点赞与收藏双按钮 -->
-          <div class="grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              :disabled="likeLock"
-              :aria-pressed="wallpaper.is_liked"
-              class="h-9 rounded-lg border text-sm font-medium flex items-center justify-center gap-1.5 transition-colors active:scale-95 cursor-pointer disabled:opacity-60"
-              :class="
-                wallpaper.is_liked
-                  ? 'border-rose-500/45 bg-rose-500/15 text-rose-300'
-                  : 'border-white/[0.1] bg-white/[0.03] text-ink-muted hover:text-ink hover:bg-white/[0.07]'
-              "
-              @click="handleToggleLike"
-            >
-              <Heart
-                class="h-3.5 w-3.5"
-                :class="wallpaper.is_liked ? 'fill-rose-400 text-rose-400' : ''"
-              />
-              <span>{{ wallpaper.is_liked ? '已赞' : '点赞' }}</span>
-              <span class="tabular-nums text-xs opacity-80">
-                {{ formatCount(wallpaper.like_count) }}
-              </span>
-            </button>
-
-            <button
-              type="button"
-              :disabled="favLock"
-              :aria-pressed="wallpaper.is_favorited"
-              class="h-9 rounded-lg border text-sm font-medium flex items-center justify-center gap-1.5 transition-colors active:scale-95 cursor-pointer disabled:opacity-60"
-              :class="
-                wallpaper.is_favorited
-                  ? 'border-amber-400/45 bg-amber-500/15 text-amber-300'
-                  : 'border-white/[0.1] bg-white/[0.03] text-ink-muted hover:text-ink hover:bg-white/[0.07]'
-              "
-              @click="handleToggleFavorite"
-            >
-              <Bookmark
-                class="h-3.5 w-3.5"
-                :class="wallpaper.is_favorited ? 'fill-amber-400 text-amber-400' : ''"
-              />
-              <span>{{ wallpaper.is_favorited ? '已收藏' : '收藏' }}</span>
-              <span class="tabular-nums text-xs opacity-80">
-                {{ formatCount(wallpaper.fav_count) }}
-              </span>
-            </button>
-          </div>
-        </div>
-
-        <!-- 2. 创作者信息 -->
-        <div class="p-5">
-          <div class="flex items-center justify-between gap-3">
-            <RouterLink
-              :to="`/users/${wallpaper.author.id}`"
-              class="flex items-center gap-3 min-w-0 group"
-            >
-              <UserAvatar
-                :src="wallpaper.author.avatar_url"
-                :name="wallpaper.author.nickname"
-                size="md"
-                ring
-              />
-              <div class="min-w-0">
-                <p class="truncate text-sm font-semibold text-ink group-hover:text-white transition-colors">
-                  {{ wallpaper.author.nickname }}
-                </p>
-                <p class="truncate text-xs text-ink-subtle">
-                  @{{ wallpaper.author.username }}
-                  <template v-if="authorProfile">
-                    · {{ formatCount(authorProfile.follower_count) }} 粉丝
-                  </template>
-                </p>
-              </div>
-            </RouterLink>
-
-            <FollowButton
-              v-if="authorProfile"
-              :user-id="authorProfile.id"
-              :is-following="authorProfile.is_following"
-              size="sm"
-              @change="handleFollowChange"
+          <!-- 评论区卡片 -->
+          <div class="rounded-2xl border border-line bg-white p-5 sm:p-6">
+            <CommentSection
+              :wallpaper-id="wallpaper.id"
+              :wallpaper-author-id="wallpaper.author.id"
+              :total-count="wallpaper.comment_count"
+              @count-delta="handleCommentDelta"
             />
           </div>
-
-          <p
-            v-if="authorProfile?.bio"
-            class="mt-3 text-xs leading-relaxed text-ink-muted line-clamp-2"
-          >
-            {{ authorProfile.bio }}
-          </p>
         </div>
 
-        <!-- 3. 紧凑 EXIF 规格参数与标签 -->
-        <div class="p-5 space-y-4">
-          <dl class="divide-y divide-white/[0.05] text-xs">
-            <div class="flex items-center justify-between py-2 first:pt-0">
-              <dt class="text-ink-subtle">分辨率</dt>
-              <dd class="font-medium tabular-nums text-ink">{{ resolutionText }}</dd>
-            </div>
-            <div class="flex items-center justify-between py-2">
-              <dt class="text-ink-subtle">画幅与格式</dt>
-              <dd class="font-medium text-ink">
-                {{ formatOrientation(currentImage?.orientation ?? wallpaper.orientation) }} · {{ formatMimeLabel(currentMime) }}
-              </dd>
-            </div>
-            <div class="flex items-center justify-between py-2 last:pb-0">
-              <dt class="text-ink-subtle">文件体积</dt>
-              <dd class="font-medium tabular-nums text-ink">{{ formatBytes(currentImage?.size_bytes || wallpaper.size_bytes) }}</dd>
-            </div>
-          </dl>
-
-          <!-- 标签列表 -->
-          <div v-if="wallpaper.tags.length > 0" class="pt-2 border-t border-white/[0.05]">
-            <div class="flex flex-wrap gap-1.5">
+        <!-- 右侧：Pixiv 风格画师信息与原图下载栏 -->
+        <aside class="lg:sticky lg:top-20 rounded-2xl border border-line bg-white divide-y divide-line">
+          <!-- 1. 画师资料 -->
+          <div class="p-5 space-y-4">
+            <div class="flex items-center justify-between gap-3">
               <RouterLink
-                v-for="tag in wallpaper.tags"
-                :key="tag.id"
-                :to="{ path: '/', query: { tag_id: tag.id } }"
-                class="rounded-md border border-white/[0.08] bg-canvas px-2.5 py-1 text-xs text-ink-muted hover:border-white/25 hover:text-ink transition-colors"
+                :to="`/users/${wallpaper.author.id}`"
+                class="flex items-center gap-3 min-w-0 group"
               >
-                #{{ tag.name }}
+                <UserAvatar
+                  :src="wallpaper.author.avatar_url"
+                  :name="wallpaper.author.nickname"
+                  size="md"
+                  ring
+                />
+                <div class="min-w-0">
+                  <p class="truncate text-sm font-bold text-ink group-hover:text-accent transition-colors">
+                    {{ wallpaper.author.nickname }}
+                  </p>
+                  <p class="truncate text-xs text-ink-subtle">
+                    @{{ wallpaper.author.username }}
+                    <template v-if="authorProfile">
+                      · {{ formatCount(authorProfile.follower_count) }} 粉丝
+                    </template>
+                  </p>
+                </div>
               </RouterLink>
+
+              <FollowButton
+                v-if="authorProfile"
+                :user-id="authorProfile.id"
+                :is-following="authorProfile.is_following"
+                size="sm"
+                @change="handleFollowChange"
+              />
             </div>
+
+            <p
+              v-if="authorProfile?.bio"
+              class="text-xs leading-relaxed text-ink-muted line-clamp-3"
+            >
+              {{ authorProfile.bio }}
+            </p>
           </div>
-        </div>
-      </aside>
-    </div>
 
-    <!-- 全屏灯箱预览 -->
-    <WallpaperLightbox
-      v-if="wallpaper && currentImage"
-      :open="lightboxOpen"
-      :src="currentImage.raw_url"
-      :title="wallpaper.title"
-      :resolution="resolutionText"
-      :current-index="activeImageIndex"
-      :total="detailImages.length"
-      @close="lightboxOpen = false"
-      @download="handleDownloadRaw"
-      @prev="stepDetailImage(-1)"
-      @next="stepDetailImage(1)"
-    />
+          <!-- 2. 原图下载与图片规格 -->
+          <div class="p-5 space-y-4">
+            <button
+              type="button"
+              class="w-full h-10 rounded-full bg-accent text-white font-bold text-sm flex items-center justify-center gap-2 hover:bg-accent-hover active:scale-[0.99] transition-colors cursor-pointer"
+              @click="handleDownloadRaw"
+            >
+              <Download class="h-4 w-4" />
+              <span>下载原图（{{ formatBytes(currentImage?.size_bytes || wallpaper.size_bytes) }}）</span>
+            </button>
 
-    <!-- 删除作品二次确认 -->
-    <ConfirmDialog
-      :open="deleteDialogOpen"
-      title="删除这张壁纸？"
-      description="删除后该壁纸将从画廊、热门榜和你的作品列表中移除，且无法恢复。"
-      confirm-text="确认删除"
-      :danger="true"
-      :loading="deleting"
-      @confirm="confirmDeleteWallpaper"
-      @cancel="deleteDialogOpen = false"
-    />
-  </section>
+            <dl class="divide-y divide-line text-xs">
+              <div class="flex items-center justify-between py-2 first:pt-0">
+                <dt class="text-ink-subtle">分辨率</dt>
+                <dd class="font-bold tabular-nums text-ink">{{ resolutionText }}</dd>
+              </div>
+              <div class="flex items-center justify-between py-2">
+                <dt class="text-ink-subtle">画幅与格式</dt>
+                <dd class="font-bold text-ink">
+                  {{ formatOrientation(currentImage?.orientation ?? wallpaper.orientation) }} · {{ formatMimeLabel(currentMime) }}
+                </dd>
+              </div>
+              <div class="flex items-center justify-between py-2 last:pb-0">
+                <dt class="text-ink-subtle">文件体积</dt>
+                <dd class="font-bold tabular-nums text-ink">{{ formatBytes(currentImage?.size_bytes || wallpaper.size_bytes) }}</dd>
+              </div>
+            </dl>
+          </div>
+        </aside>
+      </div>
+
+      <!-- 全屏灯箱预览 -->
+      <WallpaperLightbox
+        v-if="wallpaper && currentImage"
+        :open="lightboxOpen"
+        :src="currentImage.raw_url"
+        :title="wallpaper.title"
+        :resolution="resolutionText"
+        :current-index="activeImageIndex"
+        :total="detailImages.length"
+        @close="lightboxOpen = false"
+        @download="handleDownloadRaw"
+        @prev="stepDetailImage(-1)"
+        @next="stepDetailImage(1)"
+      />
+
+      <!-- 删除作品二次确认 -->
+      <ConfirmDialog
+        :open="deleteDialogOpen"
+        title="删除这篇作品？"
+        description="删除后该作品将从首页、排行榜和你的主页中移除，且无法恢复。"
+        confirm-text="确认删除"
+        :danger="true"
+        :loading="deleting"
+        @confirm="confirmDeleteWallpaper"
+        @cancel="deleteDialogOpen = false"
+      />
+    </section>
+  </div>
 </template>

@@ -31,13 +31,12 @@ const route = useRoute()
 const loading = ref(false)
 const hovered = ref(false)
 
-/** 规范红线：本人直接隐藏关注按钮 */
 const isSelf = computed(() => authStore.user?.id === props.userId)
 
 async function handleToggle(): Promise<void> {
   if (loading.value || isSelf.value) return
   if (!authStore.isAuthenticated) {
-    toast.info('请先登录后再关注创作者')
+    toast.info('请先登录后再关注画师')
     void router.push({ path: '/login', query: { redirect: route.fullPath } })
     return
   }
@@ -62,14 +61,14 @@ async function handleToggle(): Promise<void> {
     v-if="!isSelf"
     type="button"
     :disabled="loading"
-    class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors duration-150 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed shrink-0"
+    class="inline-flex items-center justify-center gap-1.5 rounded-full font-bold transition-colors duration-150 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed shrink-0"
     :class="[
-      size === 'sm' ? 'h-8 px-3 text-xs' : 'h-9 px-4 text-sm',
+      size === 'sm' ? 'h-8 px-4 text-xs' : 'h-10 px-6 text-sm',
       isFollowing
         ? hovered
-          ? 'bg-rose-500/12 text-rose-300 border border-rose-500/35'
-          : 'bg-white/[0.06] text-ink border border-white/[0.12] hover:border-white/20'
-        : 'bg-ink text-canvas hover:bg-white border border-transparent',
+          ? 'bg-rose-50 text-rose-600 border border-rose-200'
+          : 'bg-surface text-ink hover:bg-surface-hover border border-transparent'
+        : 'bg-accent text-white hover:bg-accent-hover border border-transparent',
     ]"
     @mouseenter="hovered = true"
     @mouseleave="hovered = false"

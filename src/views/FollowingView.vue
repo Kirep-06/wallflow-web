@@ -1,12 +1,11 @@
 <script setup lang="ts">
 import { onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { Compass, Lock, RefreshCw } from 'lucide-vue-next'
+import { Compass, Lock, RefreshCw, Users } from 'lucide-vue-next'
 import { ApiError, ErrorCode, getFriendlyErrorMessage } from '@/api/errors'
 import EmptyState from '@/components/common/EmptyState.vue'
 import UserAvatar from '@/components/common/UserAvatar.vue'
-import CommunityFeed from '@/components/wallpaper/CommunityFeed.vue'
-import CommunityHotSidebar from '@/components/wallpaper/CommunityHotSidebar.vue'
+import PixivArtworkGrid from '@/components/wallpaper/PixivArtworkGrid.vue'
 import { USE_MOCK } from '@/services/config'
 import { userService } from '@/services/user'
 import { wallpaperService } from '@/services/wallpaper'
@@ -29,7 +28,6 @@ const loadingMore = ref(false)
 const loadError = ref('')
 
 async function loadFollowingFeed(): Promise<void> {
-  // 规范红线：未登录态不发必然 401 的关注流请求
   if (!authStore.isAuthenticated || !authStore.user) {
     items.value = []
     followingUsers.value = []
@@ -45,8 +43,8 @@ async function loadFollowingFeed(): Promise<void> {
   nextCursor.value = ''
   try {
     const [feedPage, followingPage] = await Promise.all([
-      wallpaperService.listFollowingFeed({ limit: 16 }),
-      userService.listUserFollowing(authStore.user.id, { limit: 12 }),
+      wallpaperService.listFollowingFeed({ limit: 24 }),
+      userService.listUserFollowing(authStore.user.id, { limit: 16 }),
     ])
     items.value = feedPage.items
     nextCursor.value = feedPage.next_cursor
@@ -67,7 +65,7 @@ async function handleLoadMore(): Promise<void> {
   try {
     const page = await wallpaperService.listFollowingFeed({
       cursor: nextCursor.value,
-      limit: 16,
+      limit: 24,
     })
     const seen = new Set(items.value.map((w) => w.id))
     for (const wp of page.items) {
@@ -93,12 +91,13 @@ async function handleLoadMore(): Promise<void> {
 async function handleQuickDemoLogin(): Promise<void> {
   await authStore.toggleDemoAuth()
   feedStore.resetHotCache()
-  toast.success('已切换至演示登录态，正在加载关注流')
+  toast.success('已切换至演示登录态')
 }
 
 function handleUpdateItem(id: string, patch: Partial<WallpaperSummary>): void {
   const target = items.value.find((w) => w.id === id)
   if (target) Object.assign(target, patch)
+  feedStore.syncHotItem(id, patch)
 }
 
 watch(
@@ -114,13 +113,13 @@ onMounted(() => {
 </script>
 
 <template>
-  <section class="gallery-container py-5 sm:py-7">
-    <!-- 未登录态：直接展示登录引导空态 -->
+  <section class="gallery-container py-6 sm:py-8">
+    <!-- 未登录态 -->
     <template v-if="!authStore.isAuthenticated">
-      <div class="max-w-2xl mx-auto pt-6 sm:pt-12">
+      <div class="max-w-xl mx-auto pt-8">
         <EmptyState
-          title="登录后查看关注创作者的新作"
-          description="关注喜欢的壁纸创作者，这里会按发布时间汇总他们的最新作品。"
+          title="登录后查看已关注画师的新作"
+          description="关注你喜欢的画师，他们发布的新插画会按时间顺序第一时间出现在这里。"
         >
           <template #icon>
             <Lock class="h-5 w-5 text-ink-muted" />
@@ -128,14 +127,14 @@ onMounted(() => {
           <template #action>
             <RouterLink
               :to="{ path: '/login', query: { redirect: '/following' } }"
-              class="inline-flex items-center justify-center h-9 rounded-md bg-ink px-5 text-sm font-medium text-canvas hover:bg-white transition-colors"
+              class="inline-flex items-center justify-center h-10 rounded-full bg-accent px-6 text-sm font-bold text-white hover:bg-accent-hover transition-colors"
             >
               立即登录
             </RouterLink>
             <button
               v-if="USE_MOCK"
               type="button"
-              class="inline-flex items-center justify-center h-9 rounded-md border border-emerald-500/35 bg-emerald-500/10 px-4 text-sm font-medium text-emerald-300 hover:bg-emerald-500/18 transition-colors cursor-pointer"
+              class="inline-flex items-center justify-center h-10 rounded-full bg-surface px-5 text-sm font-bold text-ink hover:bg-surface-hover transition-colors cursor-pointer"
               @click="handleQuickDemoLogin"
             >
               体验预览登录
@@ -145,22 +144,21 @@ onMounted(() => {
       </div>
     </template>
 
-    <!-- 已登录态：关注动态流 -->
+    <!-- 已登录态 -->
     <template v-else>
-      <div class="mb-5 flex flex-wrap items-center justify-between gap-4 border-b border-white/[0.06] pb-3.5">
-        <div class="flex items-baseline gap-2.5">
-          <h1 class="text-lg sm:text-xl font-medium tracking-tight text-ink">
-            关注动态
-          </h1>
-          <span v-if="followingUsers.length > 0" class="text-xs text-ink-subtle tabular-nums">
-            {{ followingUsers.length }} 位创作者
+      <div class="mb-6 flex flex-wrap items-center justify-between gap-4 border-b border-line pb-4">
+        <div class="flex items-center gap-2.5">
+          <Users class="h-5 w-5 text-accent" />
+          <h1 class="text-2xl font-extrabold tracking-tight text-ink">已关注用户的作品</h1>
+          <span v-if="followingUsers.length > 0" class="text-xs font-medium text-ink-subtle tabular-nums">
+            {{ followingUsers.length }} 位画师
           </span>
         </div>
 
         <button
           type="button"
           :disabled="loading"
-          class="inline-flex items-center gap-1.5 h-8 rounded-md border border-white/[0.1] bg-white/[0.04] px-3 text-xs font-medium text-ink hover:bg-white/[0.09] hover:border-white/20 transition-colors cursor-pointer disabled:opacity-60"
+          class="inline-flex items-center gap-1.5 h-9 rounded-full bg-surface hover:bg-surface-hover px-4 text-xs font-bold text-ink transition-colors cursor-pointer disabled:opacity-60"
           @click="loadFollowingFeed"
         >
           <RefreshCw class="h-3.5 w-3.5 text-ink-muted" :class="loading ? 'animate-spin' : ''" />
@@ -168,26 +166,24 @@ onMounted(() => {
         </button>
       </div>
 
-      <!-- 已关注创作者快捷横向条（去嵌套大卡片） -->
+      <!-- 已关注画师头像横向条（Pixiv 风格） -->
       <div
         v-if="followingUsers.length > 0"
-        class="mb-5 flex items-center gap-2 overflow-x-auto no-scrollbar"
+        class="mb-7 flex items-center gap-3 overflow-x-auto no-scrollbar pb-1"
       >
-        <span class="shrink-0 text-xs text-ink-subtle mr-1">正在关注</span>
         <RouterLink
           v-for="creator in followingUsers"
           :key="creator.id"
           :to="`/users/${creator.id}`"
-          class="group shrink-0 flex items-center gap-2 rounded-full border border-white/[0.08] bg-surface pl-1 pr-3 py-1 hover:border-white/20 hover:bg-surface-hover transition-colors"
+          class="group shrink-0 flex items-center gap-2 rounded-full border border-line bg-white pl-1.5 pr-3.5 py-1.5 hover:border-accent/40 hover:bg-[#F5FAFF] transition-colors"
         >
-          <UserAvatar :src="creator.avatar_url" :name="creator.nickname" size="xs" />
-          <span class="text-xs font-medium text-ink-muted group-hover:text-ink transition-colors">
+          <UserAvatar :src="creator.avatar_url" :name="creator.nickname" size="sm" />
+          <span class="text-xs font-bold text-ink-muted group-hover:text-ink transition-colors">
             {{ creator.nickname }}
           </span>
         </RouterLink>
       </div>
 
-      <!-- 加载失败态 -->
       <EmptyState
         v-if="!loading && loadError && items.length === 0"
         title="关注动态加载失败"
@@ -196,7 +192,7 @@ onMounted(() => {
         <template #action>
           <button
             type="button"
-            class="h-9 rounded-md bg-ink px-5 text-sm font-medium text-canvas hover:bg-white transition-colors cursor-pointer"
+            class="h-10 rounded-full bg-accent px-6 text-sm font-bold text-white hover:bg-accent-hover transition-colors cursor-pointer"
             @click="loadFollowingFeed"
           >
             重新加载
@@ -204,11 +200,10 @@ onMounted(() => {
         </template>
       </EmptyState>
 
-      <!-- 空态：尚未关注创作者或暂无新作 -->
       <EmptyState
         v-else-if="!loading && items.length === 0"
         title="关注流还是空的"
-        description="去「发现」画廊关注喜欢的创作者，他们发布新作后会出现在这里。"
+        description="去首页发现喜欢的画师并点击关注，他们发布新作后会在这里出现。"
       >
         <template #icon>
           <Compass class="h-5 w-5 text-ink-muted" />
@@ -216,32 +211,24 @@ onMounted(() => {
         <template #action>
           <button
             type="button"
-            class="h-9 rounded-md bg-ink px-5 text-sm font-medium text-canvas hover:bg-white transition-colors cursor-pointer"
+            class="h-10 rounded-full bg-accent px-6 text-sm font-bold text-white hover:bg-accent-hover transition-colors cursor-pointer"
             @click="router.push('/')"
           >
-            前往发现画廊
+            去首页发现画师
           </button>
         </template>
       </EmptyState>
 
-      <!-- 关注动态两栏主体（无左侧分类栏：左/中关注帖子流 + 右全站热榜） -->
-      <div
+      <PixivArtworkGrid
         v-else
-        class="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_304px] gap-6 items-start max-w-[1120px] mx-auto"
-      >
-        <div class="min-w-0">
-          <CommunityFeed
-            :items="items"
-            :loading="loading"
-            :loading-more="loadingMore"
-            :has-more="hasMore"
-            end-text="已看完关注创作者的全部帖子"
-            @load-more="handleLoadMore"
-            @update-item="handleUpdateItem"
-          />
-        </div>
-        <CommunityHotSidebar class="hidden lg:flex lg:sticky lg:top-[72px]" />
-      </div>
+        :items="items"
+        :loading="loading"
+        :loading-more="loadingMore"
+        :has-more="hasMore"
+        end-text="已看完已关注画师的全部作品"
+        @load-more="handleLoadMore"
+        @update-item="handleUpdateItem"
+      />
     </template>
   </section>
 </template>

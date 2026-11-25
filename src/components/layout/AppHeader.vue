@@ -1,12 +1,14 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
   Bookmark,
-  Compass,
   Flame,
+  Hash,
+  Home,
   LogOut,
   Menu,
+  Search,
   Settings,
   Upload,
   User,
@@ -15,9 +17,12 @@ import {
 } from 'lucide-vue-next'
 import UserAvatar from '@/components/common/UserAvatar.vue'
 import { USE_MOCK } from '@/services/config'
+import { wallpaperService } from '@/services/wallpaper'
 import { useAuthStore } from '@/stores/auth'
 import { useFeedStore } from '@/stores/feed'
 import { useToastStore } from '@/stores/toast'
+import type { TagItem } from '@/types/api'
+import { formatCount } from '@/utils/format'
 
 const route = useRoute()
 const router = useRouter()
@@ -29,9 +34,17 @@ const userMenuOpen = ref(false)
 const mobileMenuOpen = ref(false)
 const userMenuRef = ref<HTMLElement | null>(null)
 
+// Pixiv 风格顶部全局标签搜索
+const searchRef = ref<HTMLElement | null>(null)
+const searchText = ref('')
+const searchFocused = ref(false)
+const searchTags = ref<TagItem[]>([])
+const searching = ref(false)
+let searchTimer: ReturnType<typeof setTimeout> | null = null
+
 const navItems = [
-  { name: 'discover', label: '发现', to: '/', icon: Compass },
-  { name: 'hot', label: '热门', to: '/hot', icon: Flame },
+  { name: 'discover', label: '首页', to: '/', icon: Home },
+  { name: 'hot', label: '排行榜', to: '/hot', icon: Flame },
   { name: 'following', label: '关注', to: '/following', icon: Users },
 ]
 
@@ -42,12 +55,67 @@ function isNavActive(to: string): boolean {
   return currentPath.value.startsWith(to)
 }
 
+const dropdownTags = computed(() => {
+  if (searchText.value.trim()) return searchTags.value
+  return feedStore.hotTags.slice(0, 10)
+})
+
+watch(searchText, (val) => {
+  if (searchTimer) clearTimeout(searchTimer)
+  const q = val.trim().replace(/^#+/, '')
+  if (!q) {
+    searchTags.value = []
+    searching.value = false
+    return
+  }
+  searching.value = true
+  searchTimer = setTimeout(async () => {
+    try {
+      searchTags.value = await wallpaperService.listTags({ q, limit: 12 })
+    } catch {
+      searchTags.value = feedStore.hotTags.filter((t) =>
+        t.name.toLowerCase().includes(q.toLowerCase()),
+      )
+    } finally {
+      searching.value = false
+    }
+  }, 160)
+})
+
+function handleSelectSearchTag(tag: TagItem): void {
+  searchFocused.value = false
+  searchText.value = ''
+  void router.push({ path: '/', query: { tag_id: tag.id } })
+}
+
+function handleSearchSubmit(): void {
+  const q = searchText.value.trim().replace(/^#+/, '')
+  searchFocused.value = false
+  if (!q) {
+    void router.push({ path: '/' })
+    return
+  }
+  const exact = searchTags.value.find((t) => t.name.toLowerCase() === q.toLowerCase())
+  if (exact) {
+    searchText.value = ''
+    void router.push({ path: '/', query: { tag_id: exact.id } })
+    return
+  }
+  if (searchTags.value.length > 0) {
+    const first = searchTags.value[0]!
+    searchText.value = ''
+    void router.push({ path: '/', query: { tag_id: first.id } })
+    return
+  }
+  void router.push({ path: '/', query: { q } })
+}
+
 async function handleToggleDemo(): Promise<void> {
   const nextLoggedIn = await authStore.toggleDemoAuth()
   feedStore.resetHotCache()
   userMenuOpen.value = false
   mobileMenuOpen.value = false
-  toast.info(nextLoggedIn ? '已切换至演示登录态（星辰壁纸师）' : '已切换至游客预览态')
+  toast.info(nextLoggedIn ? '已切换至演示登录态' : '已切换至游客预览态')
 }
 
 async function handleLogout(): Promise<void> {
@@ -62,8 +130,12 @@ async function handleLogout(): Promise<void> {
 }
 
 function handleDocClick(e: MouseEvent): void {
-  if (userMenuRef.value && !userMenuRef.value.contains(e.target as Node)) {
+  const target = e.target as Node
+  if (userMenuRef.value && !userMenuRef.value.contains(target)) {
     userMenuOpen.value = false
+  }
+  if (searchRef.value && !searchRef.value.contains(target)) {
+    searchFocused.value = false
   }
 }
 
@@ -71,13 +143,16 @@ function handleDocKeyDown(e: KeyboardEvent): void {
   if (e.key === 'Escape') {
     userMenuOpen.value = false
     mobileMenuOpen.value = false
+    searchFocused.value = false
   }
 }
 
 onMounted(() => {
   document.addEventListener('click', handleDocClick)
   document.addEventListener('keydown', handleDocKeyDown)
+  void feedStore.ensureMetaLoaded()
 })
+
 onUnmounted(() => {
   document.removeEventListener('click', handleDocClick)
   document.removeEventListener('keydown', handleDocKeyDown)
@@ -85,78 +160,121 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <header
-    class="sticky top-0 z-40 border-b border-white/[0.06] bg-canvas/90 backdrop-blur-md"
-  >
-    <div class="gallery-container flex h-14 items-center justify-between gap-3">
-      <!-- 左侧：品牌 Logo + 主频道导航 -->
-      <div class="flex items-center gap-7">
+  <header class="sticky top-0 z-40 border-b border-line bg-white/95 backdrop-blur-sm">
+    <div class="gallery-container flex h-16 items-center justify-between gap-4">
+      <!-- 左侧：Pixiv 风格蓝色品牌 + 主导航 Tab -->
+      <div class="flex items-center gap-6 shrink-0">
         <RouterLink
           to="/"
-          class="group flex items-center gap-2.5 text-ink shrink-0"
+          class="group flex items-center gap-2 shrink-0"
           @click="mobileMenuOpen = false"
         >
           <span
-            class="flex h-7 w-7 items-center justify-center rounded-md bg-ink text-canvas transition-opacity group-hover:opacity-90"
+            class="flex h-8 w-8 items-center justify-center rounded-lg bg-accent text-white font-black text-lg tracking-tighter shadow-xs transition-transform group-hover:scale-105"
           >
-            <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none">
-              <path
-                d="M3.5 17.5L9.2 8.5L13.8 14.5L17 10.5L20.5 17.5H3.5Z"
-                fill="currentColor"
-              />
-              <circle cx="17.2" cy="6.6" r="1.8" fill="currentColor" opacity="0.65" />
-            </svg>
+            p
           </span>
-          <span class="text-[15px] font-semibold tracking-tight leading-none">柔风视觉</span>
+          <span class="text-[19px] font-extrabold tracking-tight text-accent leading-none">
+            柔风画廊
+          </span>
         </RouterLink>
 
-        <nav class="hidden md:flex items-center gap-1">
+        <nav class="hidden md:flex items-center h-16 gap-1">
           <RouterLink
             v-for="item in navItems"
             :key="item.name"
             :to="item.to"
-            class="relative flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors"
+            class="relative h-full inline-flex items-center gap-1.5 px-3.5 text-sm font-bold transition-colors"
             :class="
               isNavActive(item.to)
-                ? 'bg-white/[0.09] text-ink'
-                : 'text-ink-muted hover:text-ink hover:bg-white/[0.04]'
+                ? 'text-ink'
+                : 'text-ink-muted hover:text-ink'
             "
           >
-            <component :is="item.icon" class="h-3.5 w-3.5" />
             <span>{{ item.label }}</span>
+            <span
+              v-if="isNavActive(item.to)"
+              class="absolute inset-x-2 bottom-0 h-[3px] rounded-t-full bg-accent"
+            />
           </RouterLink>
         </nav>
       </div>
 
-      <!-- 右侧：演示态开关 + 投稿 + 账号入口 -->
-      <div class="flex items-center gap-2 sm:gap-2.5">
-        <!-- 演示模式快速切换：游客态 / 已登录演示态 -->
+      <!-- 中央：Pixiv 经典胶囊搜索栏（带实时标签联想下拉） -->
+      <div ref="searchRef" class="relative hidden sm:block flex-1 max-w-[480px]">
+        <form class="relative" @submit.prevent="handleSearchSubmit">
+          <Search
+            class="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-ink-subtle"
+          />
+          <input
+            v-model="searchText"
+            type="search"
+            aria-label="搜索作品或标签"
+            placeholder="搜索作品、#标签或画师"
+            class="w-full h-10 rounded-full bg-surface pl-10 pr-9 text-sm text-ink placeholder:text-ink-subtle border border-transparent focus:border-accent focus:bg-white transition-colors focus:outline-none"
+            @focus="searchFocused = true"
+          />
+          <button
+            v-if="searchText"
+            type="button"
+            aria-label="清空搜索"
+            class="absolute right-3 top-1/2 -translate-y-1/2 text-ink-subtle hover:text-ink cursor-pointer"
+            @click="searchText = ''"
+          >
+            <X class="h-4 w-4" />
+          </button>
+        </form>
+
+        <!-- 标签联想弹层 -->
+        <div
+          v-if="searchFocused && (dropdownTags.length > 0 || searching)"
+          class="absolute left-0 right-0 mt-2 rounded-2xl border border-line bg-white p-2 shadow-[0_8px_28px_rgba(0,0,0,0.1)] z-50"
+        >
+          <div class="px-2.5 py-1.5 flex items-center justify-between text-[11px] font-semibold text-ink-subtle">
+            <span>{{ searchText.trim() ? '匹配标签' : '热门标签' }}</span>
+            <span v-if="searching">搜索中...</span>
+          </div>
+          <div class="max-h-72 overflow-y-auto space-y-0.5">
+            <button
+              v-for="tag in dropdownTags"
+              :key="tag.id"
+              type="button"
+              class="w-full flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-sm hover:bg-surface transition-colors cursor-pointer"
+              @click="handleSelectSearchTag(tag)"
+            >
+              <span class="inline-flex items-center gap-2 min-w-0 font-medium text-ink truncate">
+                <Hash class="h-3.5 w-3.5 text-accent shrink-0" />
+                <span class="truncate">{{ tag.name }}</span>
+              </span>
+              <span class="shrink-0 text-xs text-ink-subtle tabular-nums">
+                {{ formatCount(tag.use_count) }} 作品
+              </span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 右侧：投稿胶囊 + 账号头像菜单 -->
+      <div class="flex items-center gap-2.5 shrink-0">
         <button
           v-if="USE_MOCK"
           type="button"
-          title="切换游客态与已登录演示态以预览全站交互"
-          class="hidden md:inline-flex items-center gap-2 h-8 rounded-md border px-2.5 text-xs font-medium transition-colors cursor-pointer"
-          :class="
-            authStore.isAuthenticated
-              ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/15'
-              : 'border-white/[0.09] bg-white/[0.03] text-ink-muted hover:text-ink hover:border-white/20'
-          "
+          class="hidden lg:inline-flex items-center gap-1.5 h-9 rounded-full border border-line bg-surface px-3 text-xs font-medium text-ink-muted hover:bg-surface-hover transition-colors cursor-pointer"
           @click="handleToggleDemo"
         >
           <span
             class="h-1.5 w-1.5 rounded-full"
-            :class="authStore.isAuthenticated ? 'bg-emerald-400' : 'bg-ink-subtle'"
+            :class="authStore.isAuthenticated ? 'bg-emerald-500' : 'bg-ink-subtle'"
           />
-          <span>{{ authStore.isAuthenticated ? '预览：已登录' : '预览：游客' }}</span>
+          <span>{{ authStore.isAuthenticated ? '演示登录' : '游客态' }}</span>
         </button>
 
         <RouterLink
           to="/upload"
-          aria-label="投稿壁纸"
-          class="inline-flex items-center gap-1.5 h-8 rounded-md border border-white/[0.12] bg-white/[0.04] px-3 text-sm font-medium text-ink hover:bg-white/[0.09] hover:border-white/20 transition-colors"
+          class="inline-flex items-center gap-1.5 h-9 rounded-full bg-surface hover:bg-surface-hover px-4 text-sm font-bold text-ink transition-colors"
         >
-          <Upload class="h-3.5 w-3.5 text-ink-muted" />
-          <span class="hidden sm:inline">投稿</span>
+          <Upload class="h-4 w-4 text-ink-muted" />
+          <span class="hidden sm:inline">投稿作品</span>
         </RouterLink>
 
         <!-- 已登录头像菜单 -->
@@ -165,13 +283,10 @@ onUnmounted(() => {
             type="button"
             :aria-expanded="userMenuOpen"
             aria-haspopup="menu"
-            class="flex items-center gap-2 rounded-full p-0.5 pr-2.5 border border-white/[0.08] bg-white/[0.03] hover:bg-white/[0.07] transition-colors cursor-pointer"
+            class="flex items-center gap-2 rounded-full p-0.5 hover:ring-2 hover:ring-accent/30 transition-all cursor-pointer"
             @click="userMenuOpen = !userMenuOpen"
           >
-            <UserAvatar :src="authStore.user.avatar_url" :name="authStore.user.nickname" size="sm" />
-            <span class="hidden sm:inline max-w-[92px] truncate text-sm font-medium text-ink">
-              {{ authStore.user.nickname }}
-            </span>
+            <UserAvatar :src="authStore.user.avatar_url" :name="authStore.user.nickname" size="md" />
           </button>
 
           <Transition
@@ -184,10 +299,10 @@ onUnmounted(() => {
           >
             <div
               v-if="userMenuOpen"
-              class="absolute right-0 mt-2 w-56 rounded-xl border border-white/[0.1] bg-surface-elevated p-1.5 shadow-2xl"
+              class="absolute right-0 mt-2 w-56 rounded-2xl border border-line bg-white p-1.5 shadow-[0_10px_32px_rgba(0,0,0,0.12)]"
             >
-              <div class="px-3 py-2.5 border-b border-white/[0.06]">
-                <p class="truncate text-sm font-semibold text-ink">
+              <div class="px-3 py-2.5 border-b border-line">
+                <p class="truncate text-sm font-bold text-ink">
                   {{ authStore.user.nickname }}
                 </p>
                 <p class="truncate text-xs text-ink-subtle">@{{ authStore.user.username }}</p>
@@ -195,15 +310,15 @@ onUnmounted(() => {
               <div class="py-1">
                 <RouterLink
                   :to="`/users/${authStore.user.id}`"
-                  class="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-ink-muted hover:bg-white/[0.06] hover:text-ink transition-colors"
+                  class="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm text-ink-muted hover:bg-surface hover:text-ink transition-colors"
                   @click="userMenuOpen = false"
                 >
                   <User class="h-4 w-4 text-ink-subtle" />
-                  <span>创作者主页</span>
+                  <span>个人主页</span>
                 </RouterLink>
                 <RouterLink
                   to="/me/library"
-                  class="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-ink-muted hover:bg-white/[0.06] hover:text-ink transition-colors"
+                  class="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm text-ink-muted hover:bg-surface hover:text-ink transition-colors"
                   @click="userMenuOpen = false"
                 >
                   <Bookmark class="h-4 w-4 text-ink-subtle" />
@@ -211,17 +326,17 @@ onUnmounted(() => {
                 </RouterLink>
                 <RouterLink
                   to="/settings"
-                  class="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-ink-muted hover:bg-white/[0.06] hover:text-ink transition-colors"
+                  class="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm text-ink-muted hover:bg-surface hover:text-ink transition-colors"
                   @click="userMenuOpen = false"
                 >
                   <Settings class="h-4 w-4 text-ink-subtle" />
-                  <span>个人设置</span>
+                  <span>账号设置</span>
                 </RouterLink>
               </div>
-              <div class="border-t border-white/[0.06] pt-1">
+              <div class="border-t border-line pt-1">
                 <button
                   type="button"
-                  class="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-rose-300 hover:bg-rose-500/10 transition-colors cursor-pointer"
+                  class="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-sm text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
                   @click="handleLogout"
                 >
                   <LogOut class="h-4 w-4" />
@@ -232,26 +347,26 @@ onUnmounted(() => {
           </Transition>
         </div>
 
-        <!-- 游客态登录/注册 -->
+        <!-- 游客态 -->
         <div v-else class="hidden sm:flex items-center gap-2">
           <RouterLink
             to="/login"
-            class="h-8 inline-flex items-center rounded-md px-3 text-sm font-medium text-ink-muted hover:text-ink transition-colors"
+            class="h-9 inline-flex items-center rounded-full px-4 text-sm font-bold text-ink-muted hover:bg-surface hover:text-ink transition-colors"
           >
             登录
           </RouterLink>
           <RouterLink
             to="/register"
-            class="h-8 inline-flex items-center rounded-md bg-ink px-3.5 text-sm font-medium text-canvas hover:bg-white transition-colors"
+            class="h-9 inline-flex items-center rounded-full bg-accent px-4 text-sm font-bold text-white hover:bg-accent-hover transition-colors"
           >
             注册
           </RouterLink>
         </div>
 
-        <!-- 移动端展开按钮 -->
+        <!-- 移动端菜单按钮 -->
         <button
           type="button"
-          class="md:hidden inline-flex h-9 w-9 items-center justify-center rounded-md border border-white/[0.08] bg-white/[0.04] text-ink cursor-pointer"
+          class="md:hidden inline-flex h-9 w-9 items-center justify-center rounded-full bg-surface text-ink cursor-pointer"
           aria-label="展开菜单"
           :aria-expanded="mobileMenuOpen"
           @click="mobileMenuOpen = !mobileMenuOpen"
@@ -262,21 +377,28 @@ onUnmounted(() => {
       </div>
     </div>
 
-    <!-- 移动端折叠抽屉 -->
-    <div
-      v-if="mobileMenuOpen"
-      class="md:hidden border-t border-white/[0.06] bg-surface px-4 py-3 space-y-2.5"
-    >
-      <div class="grid grid-cols-3 gap-1.5">
+    <!-- 移动端折叠菜单 -->
+    <div v-if="mobileMenuOpen" class="md:hidden border-t border-line bg-white px-4 py-3 space-y-3">
+      <form class="relative sm:hidden" @submit.prevent="handleSearchSubmit">
+        <Search class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-ink-subtle" />
+        <input
+          v-model="searchText"
+          type="search"
+          placeholder="搜索作品或标签..."
+          class="w-full h-9 rounded-full bg-surface pl-9 pr-4 text-sm text-ink placeholder:text-ink-subtle"
+        />
+      </form>
+
+      <div class="grid grid-cols-3 gap-2">
         <RouterLink
           v-for="item in navItems"
           :key="item.name"
           :to="item.to"
-          class="flex items-center justify-center gap-1.5 rounded-lg py-2.5 text-sm font-medium transition-colors"
+          class="flex items-center justify-center gap-1.5 rounded-full py-2 text-sm font-bold transition-colors"
           :class="
             isNavActive(item.to)
-              ? 'bg-white/[0.1] text-ink'
-              : 'bg-white/[0.02] text-ink-muted'
+              ? 'bg-accent text-white'
+              : 'bg-surface text-ink-muted'
           "
           @click="mobileMenuOpen = false"
         >
@@ -285,36 +407,21 @@ onUnmounted(() => {
         </RouterLink>
       </div>
 
-      <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/[0.06]">
-        <button
-          v-if="USE_MOCK"
-          type="button"
-          class="inline-flex items-center gap-2 rounded-md border border-white/[0.1] bg-white/[0.04] px-3 py-1.5 text-xs text-ink-muted"
-          @click="handleToggleDemo"
+      <div v-if="!authStore.isAuthenticated" class="flex items-center justify-end gap-2 pt-2 border-t border-line">
+        <RouterLink
+          to="/login"
+          class="rounded-full border border-line px-4 py-1.5 text-xs font-bold text-ink"
+          @click="mobileMenuOpen = false"
         >
-          <span
-            class="h-1.5 w-1.5 rounded-full"
-            :class="authStore.isAuthenticated ? 'bg-emerald-400' : 'bg-ink-subtle'"
-          />
-          <span>{{ authStore.isAuthenticated ? '预览：已登录（点此切游客）' : '预览：游客（点此登录）' }}</span>
-        </button>
-
-        <div v-if="!authStore.isAuthenticated" class="flex items-center gap-2 ml-auto">
-          <RouterLink
-            to="/login"
-            class="rounded-md border border-white/[0.1] px-3.5 py-1.5 text-xs text-ink"
-            @click="mobileMenuOpen = false"
-          >
-            登录
-          </RouterLink>
-          <RouterLink
-            to="/register"
-            class="rounded-md bg-ink px-3.5 py-1.5 text-xs font-medium text-canvas"
-            @click="mobileMenuOpen = false"
-          >
-            注册
-          </RouterLink>
-        </div>
+          登录
+        </RouterLink>
+        <RouterLink
+          to="/register"
+          class="rounded-full bg-accent px-4 py-1.5 text-xs font-bold text-white"
+          @click="mobileMenuOpen = false"
+        >
+          注册
+        </RouterLink>
       </div>
     </div>
   </header>

@@ -71,20 +71,20 @@ async function handleSubmit(): Promise<void> {
 <template>
   <section class="gallery-container py-10 sm:py-16">
     <div
-      class="mx-auto grid max-w-4xl grid-cols-1 md:grid-cols-12 overflow-hidden rounded-2xl border border-white/[0.08] bg-surface shadow-2xl"
+      class="mx-auto grid max-w-4xl grid-cols-1 md:grid-cols-12 overflow-hidden rounded-2xl border border-line bg-white shadow-[0_12px_40px_rgba(0,0,0,0.08)]"
     >
       <!-- 左侧摄影画框 -->
-      <div class="relative hidden md:flex md:col-span-5 flex-col justify-end p-8 overflow-hidden bg-canvas">
+      <div class="relative hidden md:flex md:col-span-5 flex-col justify-end p-8 overflow-hidden bg-[#0E1726]">
         <img
           :src="heroBackdrop"
           alt=""
-          class="absolute inset-0 h-full w-full object-cover opacity-85"
+          class="absolute inset-0 h-full w-full object-cover opacity-90"
         />
-        <div class="absolute inset-0 bg-gradient-to-t from-canvas via-canvas/35 to-transparent" />
+        <div class="absolute inset-0 bg-gradient-to-t from-black/75 via-black/25 to-transparent" />
         <div class="relative z-10 space-y-1.5">
-          <p class="text-sm font-medium tracking-tight text-ink">柔风壁纸</p>
-          <p class="text-xs leading-relaxed text-ink-muted">
-            收藏 4K 原图，关注创作者，管理你的个人壁纸库。
+          <p class="text-base font-extrabold tracking-tight text-white">柔风画廊</p>
+          <p class="text-xs leading-relaxed text-white/85">
+            收藏原图插画、关注喜欢的画师，探索纯标签驱动的创作社区。
           </p>
         </div>
       </div>
@@ -92,12 +92,12 @@ async function handleSubmit(): Promise<void> {
       <!-- 右侧表单 -->
       <div class="md:col-span-7 p-6 sm:p-10">
         <div class="mb-7">
-          <h1 class="text-2xl font-semibold tracking-tight text-ink">登录</h1>
+          <h1 class="text-2xl font-extrabold tracking-tight text-ink">登录</h1>
           <p class="mt-1.5 text-sm text-ink-muted">
             还没有账号？
             <RouterLink
               :to="{ path: '/register', query: route.query }"
-              class="text-ink underline underline-offset-4 hover:text-white transition-colors"
+              class="font-bold text-accent hover:underline"
             >
               立即注册
             </RouterLink>
@@ -106,7 +106,7 @@ async function handleSubmit(): Promise<void> {
 
         <form class="space-y-4" @submit.prevent="handleSubmit">
           <div>
-            <label for="login-username" class="block text-sm font-medium text-ink-muted mb-1.5">
+            <label for="login-username" class="block text-sm font-bold text-ink mb-1.5">
               用户名
             </label>
             <input
@@ -115,13 +115,13 @@ async function handleSubmit(): Promise<void> {
               type="text"
               autocomplete="username"
               :placeholder="USE_MOCK ? '输入用户名，如 kirep_06' : '输入用户名'"
-              class="w-full h-11 rounded-lg border border-white/[0.1] bg-canvas px-3.5 text-sm text-ink placeholder-ink-subtle focus:border-white/35 transition-colors"
+              class="w-full h-11 rounded-xl border border-transparent bg-surface px-3.5 text-sm text-ink placeholder-ink-subtle focus:bg-white focus:border-accent focus:outline-none transition-colors"
               @input="errorMsg = ''"
             />
           </div>
 
           <div>
-            <label for="login-password" class="block text-sm font-medium text-ink-muted mb-1.5">
+            <label for="login-password" class="block text-sm font-bold text-ink mb-1.5">
               密码
             </label>
             <div class="relative">
@@ -131,13 +131,13 @@ async function handleSubmit(): Promise<void> {
                 :type="showPassword ? 'text' : 'password'"
                 autocomplete="current-password"
                 placeholder="输入登录密码"
-                class="w-full h-11 rounded-lg border border-white/[0.1] bg-canvas pl-3.5 pr-11 text-sm text-ink placeholder-ink-subtle focus:border-white/35 transition-colors"
+                class="w-full h-11 rounded-xl border border-transparent bg-surface pl-3.5 pr-11 text-sm text-ink placeholder-ink-subtle focus:bg-white focus:border-accent focus:outline-none transition-colors"
                 @input="errorMsg = ''"
               />
               <button
                 type="button"
                 :aria-label="showPassword ? '隐藏密码' : '显示密码'"
-                class="absolute right-1.5 top-1/2 -translate-y-1/2 inline-flex h-8 w-8 items-center justify-center rounded-md text-ink-subtle hover:text-ink transition-colors cursor-pointer"
+                class="absolute right-1.5 top-1/2 -translate-y-1/2 inline-flex h-8 w-8 items-center justify-center rounded-full text-ink-subtle hover:text-ink transition-colors cursor-pointer"
                 @click="showPassword = !showPassword"
               >
                 <EyeOff v-if="showPassword" class="h-4 w-4" />
@@ -148,7 +148,7 @@ async function handleSubmit(): Promise<void> {
 
           <div
             v-if="errorMsg"
-            class="rounded-lg border border-rose-500/35 bg-rose-500/10 px-3.5 py-2.5 text-xs text-rose-200"
+            class="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-700"
           >
             {{ errorMsg }}
           </div>
@@ -156,7 +156,7 @@ async function handleSubmit(): Promise<void> {
           <button
             type="submit"
             :disabled="submitting"
-            class="w-full h-11 rounded-lg bg-ink text-canvas text-sm font-semibold flex items-center justify-center gap-2 hover:bg-white transition-colors cursor-pointer disabled:opacity-50 mt-2"
+            class="w-full h-11 rounded-full bg-accent text-white text-sm font-bold flex items-center justify-center gap-2 hover:bg-accent-hover transition-colors cursor-pointer disabled:opacity-50 mt-2"
           >
             <Loader2 v-if="submitting" class="h-4 w-4 animate-spin" />
             <LogIn v-else class="h-4 w-4" />

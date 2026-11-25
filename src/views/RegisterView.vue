@@ -97,20 +97,20 @@ async function handleSubmit(): Promise<void> {
 <template>
   <section class="gallery-container py-10 sm:py-14">
     <div
-      class="mx-auto grid max-w-4xl grid-cols-1 md:grid-cols-12 overflow-hidden rounded-2xl border border-white/[0.08] bg-surface shadow-2xl"
+      class="mx-auto grid max-w-4xl grid-cols-1 md:grid-cols-12 overflow-hidden rounded-2xl border border-line bg-white shadow-[0_12px_40px_rgba(0,0,0,0.08)]"
     >
       <!-- 左侧摄影画框 -->
-      <div class="relative hidden md:flex md:col-span-5 flex-col justify-end p-8 overflow-hidden bg-canvas">
+      <div class="relative hidden md:flex md:col-span-5 flex-col justify-end p-8 overflow-hidden bg-[#0E1726]">
         <img
           :src="heroBackdrop"
           alt=""
-          class="absolute inset-0 h-full w-full object-cover opacity-85"
+          class="absolute inset-0 h-full w-full object-cover opacity-90"
         />
-        <div class="absolute inset-0 bg-gradient-to-t from-canvas via-canvas/35 to-transparent" />
+        <div class="absolute inset-0 bg-gradient-to-t from-black/75 via-black/25 to-transparent" />
         <div class="relative z-10 space-y-1.5">
-          <p class="text-sm font-medium tracking-tight text-ink">柔风壁纸</p>
-          <p class="text-xs leading-relaxed text-ink-muted">
-            上传高清作品、关注画师、建立你的 4K 收藏库。
+          <p class="text-base font-extrabold tracking-tight text-white">柔风画廊</p>
+          <p class="text-xs leading-relaxed text-white/85">
+            上传原图插画、关注画师、建立你的专属收藏库。
           </p>
         </div>
       </div>
@@ -118,12 +118,12 @@ async function handleSubmit(): Promise<void> {
       <!-- 右侧表单 -->
       <div class="md:col-span-7 p-6 sm:p-10">
         <div class="mb-6">
-          <h1 class="text-2xl font-semibold tracking-tight text-ink">注册账号</h1>
+          <h1 class="text-2xl font-extrabold tracking-tight text-ink">注册账号</h1>
           <p class="mt-1.5 text-sm text-ink-muted">
             已有账号？
             <RouterLink
               :to="{ path: '/login', query: route.query }"
-              class="text-ink underline underline-offset-4 hover:text-white transition-colors"
+              class="font-bold text-accent hover:underline"
             >
               直接登录
             </RouterLink>
@@ -132,8 +132,8 @@ async function handleSubmit(): Promise<void> {
 
         <form class="space-y-4" @submit.prevent="handleSubmit">
           <div>
-            <label for="reg-username" class="block text-sm font-medium text-ink-muted mb-1.5">
-              用户名 <span class="text-rose-400">*</span>
+            <label for="reg-username" class="block text-sm font-bold text-ink mb-1.5">
+              用户名 <span class="text-rose-500">*</span>
             </label>
             <input
               id="reg-username"
@@ -141,15 +141,15 @@ async function handleSubmit(): Promise<void> {
               type="text"
               autocomplete="username"
               placeholder="3~32 位字母、数字或下划线"
-              class="w-full h-10 rounded-lg border bg-canvas px-3.5 text-sm text-ink placeholder-ink-subtle transition-colors"
+              class="w-full h-10 rounded-xl border bg-surface px-3.5 text-sm text-ink placeholder-ink-subtle focus:bg-white focus:outline-none transition-colors"
               :class="
                 usernameError
-                  ? 'border-rose-500/60 focus:border-rose-400'
-                  : 'border-white/[0.1] focus:border-white/35'
+                  ? 'border-rose-400 focus:border-rose-500'
+                  : 'border-transparent focus:border-accent'
               "
               @input="usernameError = ''"
             />
-            <p v-if="usernameError" class="mt-1 text-xs text-rose-400">{{ usernameError }}</p>
+            <p v-if="usernameError" class="mt-1 text-xs text-rose-600">{{ usernameError }}</p>
           </div>
 
           <div>

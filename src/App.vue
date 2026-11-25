@@ -28,26 +28,27 @@ watch(
       <RouterView />
     </main>
 
-    <footer class="mt-14 border-t border-white/[0.06] bg-canvas">
+    <footer class="mt-16 border-t border-line bg-[#FAFAFA]">
       <div
-        class="gallery-container py-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-ink-subtle"
+        class="gallery-container py-7 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-ink-subtle"
       >
         <div class="flex items-center gap-2">
-          <span class="font-medium text-ink-muted tracking-tight">WallFlow</span>
+          <span class="font-bold text-accent tracking-tight text-sm">柔风画廊</span>
           <span>·</span>
-          <span>4K 高清壁纸画廊</span>
+          <span>插画与原图创作社区</span>
         </div>
-        <div class="flex items-center gap-5">
+        <div class="flex items-center gap-6">
           <span
             v-if="USE_MOCK"
-            class="inline-flex items-center gap-1.5 text-[11px] text-ink-subtle"
+            class="inline-flex items-center gap-1.5 text-[11px] text-emerald-700"
           >
-            <span class="h-1.5 w-1.5 rounded-full bg-emerald-400/80" />
+            <span class="h-1.5 w-1.5 rounded-full bg-emerald-500" />
             本地预览模式
           </span>
-          <RouterLink to="/" class="hover:text-ink transition-colors">发现</RouterLink>
-          <RouterLink to="/hot" class="hover:text-ink transition-colors">热门榜</RouterLink>
-          <RouterLink to="/upload" class="hover:text-ink transition-colors">投稿</RouterLink>
+          <RouterLink to="/" class="hover:text-ink transition-colors">首页</RouterLink>
+          <RouterLink to="/hot" class="hover:text-ink transition-colors">排行榜</RouterLink>
+          <RouterLink to="/following" class="hover:text-ink transition-colors">关注</RouterLink>
+          <RouterLink to="/upload" class="hover:text-ink transition-colors">投稿作品</RouterLink>
         </div>
       </div>
     </footer>

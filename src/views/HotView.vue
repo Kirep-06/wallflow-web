@@ -3,7 +3,7 @@ import { onMounted, ref, watch } from 'vue'
 import { Flame, RefreshCw } from 'lucide-vue-next'
 import { ApiError, ErrorCode, getFriendlyErrorMessage } from '@/api/errors'
 import EmptyState from '@/components/common/EmptyState.vue'
-import CommunityFeed from '@/components/wallpaper/CommunityFeed.vue'
+import PixivArtworkGrid from '@/components/wallpaper/PixivArtworkGrid.vue'
 import { wallpaperService } from '@/services/wallpaper'
 import { useAuthStore } from '@/stores/auth'
 import { useFeedStore } from '@/stores/feed'
@@ -22,7 +22,7 @@ const loadingMore = ref(false)
 const updatedBanner = ref(false)
 const loadError = ref('')
 
-async function fetchFirstPage(options?: { manual?: boolean; forceBump?: boolean }): Promise<void> {
+async function fetchFirstPage(options?: { manual?: boolean }): Promise<void> {
   const hasCache = feedStore.hotItems.length > 0
   loadError.value = ''
   if (options?.manual) {
@@ -33,15 +33,14 @@ async function fetchFirstPage(options?: { manual?: boolean; forceBump?: boolean 
 
   try {
     const res = await wallpaperService.listHotFeed({
-      limit: 16,
+      limit: 24,
       ifNoneMatch: feedStore.hotEtag || undefined,
-      forceBump: options?.forceBump,
     })
 
     if (res.notModified) {
       feedStore.hotLastFetchedAt = Date.now()
       if (options?.manual) {
-        toast.info('当前已是最新热门榜')
+        toast.info('当前已是最新排行榜')
       }
       return
     }
@@ -49,7 +48,7 @@ async function fetchFirstPage(options?: { manual?: boolean; forceBump?: boolean 
     const scrolledFar = window.scrollY > 420
     feedStore.setHotFirstPage(res.page.items, res.page.next_cursor, res.page.has_more, res.etag)
     if (options?.manual) {
-      toast.success('热帖已刷新')
+      toast.success('排行榜已刷新')
     } else if (hasCache && scrolledFar) {
       updatedBanner.value = true
     }
@@ -69,14 +68,14 @@ async function handleLoadMore(): Promise<void> {
   try {
     const res = await wallpaperService.listHotFeed({
       cursor: feedStore.hotNextCursor,
-      limit: 16,
+      limit: 24,
     })
     if (!res.notModified) {
       feedStore.appendHotPage(res.page.items, res.page.next_cursor, res.page.has_more)
     }
   } catch (err) {
     if (err instanceof ApiError && err.code === ErrorCode.INVALID_CURSOR) {
-      toast.warning('热门榜已更新，正在为你加载最新榜单')
+      toast.warning('排行榜已更新，正在为你加载最新榜单')
       feedStore.resetHotCache()
       void fetchFirstPage()
       return
@@ -118,61 +117,51 @@ onMounted(() => {
 </script>
 
 <template>
-  <section class="gallery-container py-5 sm:py-6 max-w-[840px] mx-auto">
-    <!-- 顶部标题栏 -->
-    <div class="mb-5 flex flex-wrap items-center justify-between gap-4 border-b border-white/[0.06] pb-3.5">
+  <section class="gallery-container py-6 sm:py-8">
+    <!-- Pixiv 风格排行榜抬头 -->
+    <div class="mb-6 flex flex-wrap items-center justify-between gap-4 border-b border-line pb-4">
       <div class="flex items-center gap-2.5">
-        <span
-          class="flex h-7 w-7 items-center justify-center rounded-lg border border-white/[0.1] bg-white/[0.05] text-amber-300"
-        >
-          <Flame class="h-4 w-4" />
-        </span>
-        <div class="flex items-baseline gap-2.5">
-          <h1 class="text-lg sm:text-xl font-semibold tracking-tight text-ink">
-            热门榜
-          </h1>
-          <span class="text-xs text-ink-subtle">
-            Top 100 · 按近期互动热度排序
-          </span>
+        <Flame class="h-6 w-6 text-amber-500" />
+        <div class="flex items-baseline gap-3">
+          <h1 class="text-2xl font-extrabold tracking-tight text-ink">排行榜</h1>
+          <span class="text-xs font-medium text-ink-subtle">综合热门 Top 100 · 实时互动衰减排序</span>
         </div>
       </div>
 
       <button
         type="button"
         :disabled="refreshing"
-        class="inline-flex items-center gap-1.5 h-8 rounded-md border border-white/[0.1] bg-white/[0.04] px-3 text-xs font-medium text-ink hover:bg-white/[0.09] hover:border-white/20 transition-colors cursor-pointer disabled:opacity-60"
+        class="inline-flex items-center gap-1.5 h-9 rounded-full bg-surface hover:bg-surface-hover px-4 text-xs font-bold text-ink transition-colors cursor-pointer disabled:opacity-60"
         @click="handleManualRefresh"
       >
         <RefreshCw class="h-3.5 w-3.5 text-ink-muted" :class="refreshing ? 'animate-spin' : ''" />
-        <span>{{ refreshing ? '刷新中...' : '刷新' }}</span>
+        <span>{{ refreshing ? '刷新中...' : '刷新榜单' }}</span>
       </button>
     </div>
 
-    <!-- 跨期更新回顶提示 -->
     <div
       v-if="updatedBanner"
-      class="mb-5 flex items-center justify-between rounded-lg border border-white/[0.12] bg-surface px-4 py-2.5 text-sm text-ink"
+      class="mb-6 flex items-center justify-between rounded-xl border border-accent/25 bg-[#EAF5FF] px-4 py-2.5 text-sm text-ink"
     >
-      <span>新一期热门榜已更新</span>
+      <span class="font-medium">新一期排行榜已更新</span>
       <button
         type="button"
-        class="rounded-md bg-ink px-3 py-1 text-xs font-medium text-canvas hover:bg-white transition-colors cursor-pointer"
+        class="rounded-full bg-accent px-4 py-1 text-xs font-bold text-white hover:bg-accent-hover transition-colors cursor-pointer"
         @click="scrollToTop"
       >
         回到顶部查看
       </button>
     </div>
 
-    <!-- 加载失败态 -->
     <EmptyState
       v-if="!loading && loadError && feedStore.hotItems.length === 0"
-      title="热门榜加载失败"
+      title="排行榜加载失败"
       :description="loadError"
     >
       <template #action>
         <button
           type="button"
-          class="h-9 rounded-md bg-ink px-5 text-sm font-medium text-canvas hover:bg-white transition-colors cursor-pointer"
+          class="h-10 rounded-full bg-accent px-6 text-sm font-bold text-white hover:bg-accent-hover transition-colors cursor-pointer"
           @click="fetchFirstPage()"
         >
           重新加载
@@ -180,22 +169,20 @@ onMounted(() => {
       </template>
     </EmptyState>
 
-    <!-- 空态 -->
     <EmptyState
       v-else-if="!loading && feedStore.hotItems.length === 0"
-      title="热门榜暂无上榜作品"
-      description="稍后刷新试试，或前往发现页探索更多最新壁纸。"
+      title="排行榜暂无上榜作品"
+      description="稍后刷新试试，或前往首页探索更多最新作品。"
     />
 
-    <!-- 热帖流 -->
-    <CommunityFeed
+    <PixivArtworkGrid
       v-else
       :items="feedStore.hotItems"
       :loading="loading"
       :loading-more="loadingMore"
       :has-more="feedStore.hotHasMore"
       show-rank
-      end-text="已看完近期全部热门榜作品"
+      end-text="已展示全部 Top 100 热门作品"
       @load-more="handleLoadMore"
       @update-item="handleUpdateItem"
     />

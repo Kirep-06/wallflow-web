@@ -86,31 +86,31 @@ onUnmounted(() => {
     >
       <div
         v-if="open"
-        class="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4"
+        class="fixed inset-0 z-50 flex items-center justify-center bg-black/45 backdrop-blur-xs p-4"
         @click.self="!loading && emit('cancel')"
       >
         <div
           ref="dialogRef"
           tabindex="-1"
-          class="w-full max-w-sm rounded-xl border border-white/[0.1] bg-surface-elevated p-6 shadow-2xl outline-none"
+          class="w-full max-w-sm rounded-2xl border border-line bg-white p-6 shadow-2xl outline-none"
           role="dialog"
           aria-modal="true"
         >
           <div class="flex items-start justify-between gap-4">
             <div class="flex items-center gap-3">
               <div
-                class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg"
-                :class="danger ? 'bg-rose-500/15 text-rose-400' : 'bg-white/[0.08] text-ink'"
+                class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full"
+                :class="danger ? 'bg-rose-50 text-rose-600' : 'bg-[#EAF5FF] text-accent'"
               >
                 <AlertTriangle class="h-4.5 w-4.5" />
               </div>
-              <h3 class="text-base font-semibold text-ink">{{ title }}</h3>
+              <h3 class="text-base font-bold text-ink">{{ title }}</h3>
             </div>
             <button
               type="button"
               aria-label="关闭弹窗"
               :disabled="loading"
-              class="inline-flex h-7 w-7 items-center justify-center rounded-md text-ink-muted hover:bg-white/[0.06] hover:text-ink transition-colors cursor-pointer"
+              class="inline-flex h-7 w-7 items-center justify-center rounded-full text-ink-muted hover:bg-surface hover:text-ink transition-colors cursor-pointer"
               @click="emit('cancel')"
             >
               <X class="h-4 w-4" />
@@ -123,7 +123,7 @@ onUnmounted(() => {
             <button
               type="button"
               :disabled="loading"
-              class="h-9 rounded-md border border-white/[0.1] bg-white/[0.04] px-4 text-sm text-ink-muted hover:text-ink hover:bg-white/[0.08] transition-colors cursor-pointer disabled:opacity-50"
+              class="h-9 rounded-full bg-surface px-4 text-sm font-bold text-ink-muted hover:text-ink hover:bg-surface-hover transition-colors cursor-pointer disabled:opacity-50"
               @click="emit('cancel')"
             >
               {{ cancelText }}
@@ -131,11 +131,11 @@ onUnmounted(() => {
             <button
               type="button"
               :disabled="loading"
-              class="h-9 rounded-md px-4 text-sm font-medium transition-colors cursor-pointer disabled:opacity-50"
+              class="h-9 rounded-full px-5 text-sm font-bold transition-colors cursor-pointer disabled:opacity-50"
               :class="
                 danger
-                  ? 'bg-rose-500 text-white hover:bg-rose-400'
-                  : 'bg-ink text-canvas hover:bg-white'
+                  ? 'bg-rose-500 text-white hover:bg-rose-600'
+                  : 'bg-accent text-white hover:bg-accent-hover'
               "
               @click="emit('confirm')"
             >

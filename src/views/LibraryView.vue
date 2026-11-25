@@ -4,7 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { Bookmark, Heart } from 'lucide-vue-next'
 import { getFriendlyErrorMessage } from '@/api/errors'
 import EmptyState from '@/components/common/EmptyState.vue'
-import WallpaperGrid from '@/components/wallpaper/WallpaperGrid.vue'
+import PixivArtworkGrid from '@/components/wallpaper/PixivArtworkGrid.vue'
 import { interactionService } from '@/services/interaction'
 import { useAuthStore } from '@/stores/auth'
 import { useToastStore } from '@/stores/toast'
@@ -77,35 +77,7 @@ function handleUpdateItem(id: string, patch: Partial<WallpaperSummary>): void {
   if (target) Object.assign(target, patch)
 }
 
-/** 规范：在「我的收藏」取消收藏，或在「我赞过的」取消点赞后移出列表并提供撤销 */
-function handleUnfavorited(id: string): void {
-  if (activeTab.value !== 'favorites') return
-  const index = items.value.findIndex((w) => w.id === id)
-  if (index === -1) return
-  const removed = items.value[index]!
-  items.value = items.value.filter((w) => w.id !== id)
-  toast.info('已从我的收藏移除', {
-    label: '撤销',
-    onClick: async () => {
-      try {
-        await interactionService.favoriteWallpaper(id)
-        if (activeTab.value === 'favorites' && !items.value.some((w) => w.id === id)) {
-          const restored: WallpaperSummary = {
-            ...removed,
-            is_favorited: true,
-            fav_count: removed.fav_count + 1,
-          }
-          const copy = [...items.value]
-          copy.splice(Math.min(index, copy.length), 0, restored)
-          items.value = copy
-        }
-      } catch (err) {
-        toast.error(getFriendlyErrorMessage(err))
-      }
-    },
-  })
-}
-
+/** 规范：在「我赞过的」取消点赞后移出列表并提供撤销 */
 function handleUnliked(id: string): void {
   if (activeTab.value !== 'likes') return
   const index = items.value.findIndex((w) => w.id === id)
@@ -146,26 +118,25 @@ onMounted(() => void fetchList())
 </script>
 
 <template>
-  <section class="gallery-container py-5 sm:py-6">
-    <div class="mb-5 flex flex-wrap items-center justify-between gap-4 border-b border-white/[0.06] pb-3.5">
-      <h1 class="text-lg sm:text-xl font-medium tracking-tight text-ink">
+  <section class="gallery-container py-6 sm:py-8">
+    <div class="mb-6 flex flex-wrap items-center justify-between gap-4 border-b border-line pb-4">
+      <h1 class="text-2xl font-extrabold tracking-tight text-ink">
         收藏与赞过
       </h1>
 
-      <!-- Tab 切换 -->
       <div
         role="tablist"
-        aria-label="个人壁纸库分类"
-        class="inline-flex items-center gap-1 rounded-lg border border-white/[0.08] bg-surface p-1"
+        aria-label="个人作品库分类"
+        class="inline-flex items-center gap-1 rounded-full bg-surface p-1"
       >
         <button
           type="button"
           role="tab"
           :aria-selected="activeTab === 'favorites'"
-          class="inline-flex items-center gap-1.5 h-8 rounded-md px-3.5 text-sm font-medium transition-colors cursor-pointer"
+          class="inline-flex items-center gap-1.5 h-8 rounded-full px-4 text-xs font-bold transition-colors cursor-pointer"
           :class="
             activeTab === 'favorites'
-              ? 'bg-ink text-canvas'
+              ? 'bg-white text-ink shadow-xs'
               : 'text-ink-muted hover:text-ink'
           "
           @click="switchTab('favorites')"
@@ -178,10 +149,10 @@ onMounted(() => void fetchList())
           type="button"
           role="tab"
           :aria-selected="activeTab === 'likes'"
-          class="inline-flex items-center gap-1.5 h-8 rounded-md px-3.5 text-sm font-medium transition-colors cursor-pointer"
+          class="inline-flex items-center gap-1.5 h-8 rounded-full px-4 text-xs font-bold transition-colors cursor-pointer"
           :class="
             activeTab === 'likes'
-              ? 'bg-ink text-canvas'
+              ? 'bg-white text-ink shadow-xs'
               : 'text-ink-muted hover:text-ink'
           "
           @click="switchTab('likes')"
@@ -194,11 +165,11 @@ onMounted(() => void fetchList())
 
     <EmptyState
       v-if="!loading && items.length === 0"
-      :title="activeTab === 'favorites' ? '你的收藏夹还是空的' : '还没有赞过的壁纸'"
+      :title="activeTab === 'favorites' ? '你的收藏夹还是空的' : '还没有赞过的作品'"
       :description="
         activeTab === 'favorites'
-          ? '浏览画廊时点击收藏图标，喜欢的壁纸会整理在这里。'
-          : '给喜欢的作品点个赞，所有赞过的壁纸都会汇总在这里。'
+          ? '浏览画廊时点击收藏图标，喜欢的作品会整理在这里。'
+          : '给喜欢的插画点个红心，所有赞过的作品都会汇总在这里。'
       "
     >
       <template #icon>
@@ -208,23 +179,22 @@ onMounted(() => void fetchList())
       <template #action>
         <RouterLink
           to="/"
-          class="inline-flex items-center h-9 rounded-md bg-ink px-5 text-sm font-medium text-canvas hover:bg-white transition-colors"
+          class="inline-flex items-center h-10 rounded-full bg-accent px-6 text-sm font-bold text-white hover:bg-accent-hover transition-colors"
         >
-          去发现页逛逛
+          去首页逛逛
         </RouterLink>
       </template>
     </EmptyState>
 
-    <WallpaperGrid
+    <PixivArtworkGrid
       v-else
       :items="items"
       :loading="loading"
       :loading-more="loadingMore"
       :has-more="hasMore"
-      :end-text="activeTab === 'favorites' ? '已展示全部收藏壁纸' : '已展示全部赞过的壁纸'"
+      :end-text="activeTab === 'favorites' ? '已展示全部收藏作品' : '已展示全部赞过的作品'"
       @load-more="handleLoadMore"
       @update-item="handleUpdateItem"
-      @unfavorited="handleUnfavorited"
       @unliked="handleUnliked"
     />
   </section>

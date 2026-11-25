@@ -30,23 +30,23 @@ function handleAction(item: ToastMessage): void {
         <div
           v-for="item in toastStore.items"
           :key="item.id"
-          class="pointer-events-auto flex items-center gap-2.5 rounded-lg border px-3.5 py-2.5 text-sm shadow-2xl bg-surface-elevated text-ink"
+          class="pointer-events-auto flex items-center gap-2.5 rounded-full border px-4 py-2.5 text-sm shadow-[0_8px_28px_rgba(0,0,0,0.12)] bg-white text-ink"
           :class="{
-            'border-emerald-500/30': item.type === 'success',
-            'border-white/[0.14]': item.type === 'info',
-            'border-amber-400/35': item.type === 'warning',
-            'border-rose-500/40': item.type === 'error',
+            'border-emerald-200': item.type === 'success',
+            'border-line': item.type === 'info',
+            'border-amber-200': item.type === 'warning',
+            'border-rose-200': item.type === 'error',
           }"
         >
-          <CheckCircle2 v-if="item.type === 'success'" class="h-4 w-4 shrink-0 text-emerald-400" />
-          <Info v-else-if="item.type === 'info'" class="h-4 w-4 shrink-0 text-ink-muted" />
-          <TriangleAlert v-else-if="item.type === 'warning'" class="h-4 w-4 shrink-0 text-amber-400" />
-          <AlertCircle v-else class="h-4 w-4 shrink-0 text-rose-400" />
-          <span class="leading-snug">{{ item.text }}</span>
+          <CheckCircle2 v-if="item.type === 'success'" class="h-4 w-4 shrink-0 text-emerald-500" />
+          <Info v-else-if="item.type === 'info'" class="h-4 w-4 shrink-0 text-accent" />
+          <TriangleAlert v-else-if="item.type === 'warning'" class="h-4 w-4 shrink-0 text-amber-500" />
+          <AlertCircle v-else class="h-4 w-4 shrink-0 text-rose-500" />
+          <span class="leading-snug font-medium">{{ item.text }}</span>
           <button
             v-if="item.action"
             type="button"
-            class="ml-1 shrink-0 rounded px-2 py-0.5 text-xs font-medium bg-ink text-canvas hover:bg-white transition-colors cursor-pointer"
+            class="ml-1 shrink-0 rounded-full px-2.5 py-0.5 text-xs font-bold bg-accent text-white hover:bg-accent-hover transition-colors cursor-pointer"
             @click="handleAction(item)"
           >
             {{ item.action.label }}
@@ -54,7 +54,7 @@ function handleAction(item: ToastMessage): void {
           <button
             type="button"
             aria-label="关闭提示"
-            class="ml-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded text-ink-muted hover:text-ink hover:bg-white/[0.08] transition-colors cursor-pointer"
+            class="ml-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-ink-subtle hover:text-ink hover:bg-surface transition-colors cursor-pointer"
             @click="toastStore.dismiss(item.id)"
           >
             <X class="h-3.5 w-3.5" />

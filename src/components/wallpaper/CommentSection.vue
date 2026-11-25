@@ -158,10 +158,10 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="border-t border-white/[0.07] pt-6">
+  <div>
     <div class="flex items-center gap-2 mb-5">
       <MessageSquare class="h-4 w-4 text-ink-muted" />
-      <h2 class="text-base font-semibold text-ink">评论</h2>
+      <h2 class="text-base font-bold text-ink">评论</h2>
       <span class="text-xs tabular-nums text-ink-subtle">
         {{ totalCount }}
       </span>
@@ -177,12 +177,12 @@ onMounted(() => {
             rows="3"
             maxlength="520"
             aria-label="发表评论"
-            placeholder="聊聊这张壁纸的光影、构图或桌面搭配...（Ctrl + Enter 发送）"
-            class="w-full resize-none rounded-lg border bg-surface px-3.5 py-2.5 text-sm text-ink placeholder-ink-subtle transition-colors"
+            placeholder="聊聊这张作品的构图、色彩或氛围...（Ctrl + Enter 发送）"
+            class="w-full resize-none rounded-xl border bg-surface px-3.5 py-2.5 text-sm text-ink placeholder-ink-subtle transition-colors focus:bg-white focus:outline-none"
             :class="
               draftError
-                ? 'border-rose-500/60 focus:border-rose-400'
-                : 'border-white/[0.09] focus:border-white/30'
+                ? 'border-rose-400 focus:border-rose-500'
+                : 'border-transparent focus:border-accent'
             "
             @input="draftError = ''"
             @keydown.ctrl.enter.prevent="handleSubmit"
@@ -190,11 +190,11 @@ onMounted(() => {
           />
           <div class="mt-2 flex flex-wrap items-center justify-between gap-2">
             <div>
-              <p v-if="draftError" class="text-xs text-rose-400">{{ draftError }}</p>
+              <p v-if="draftError" class="text-xs text-rose-600">{{ draftError }}</p>
               <span
                 v-else
                 class="text-xs tabular-nums"
-                :class="trimmedLength > 500 ? 'text-rose-400' : 'text-ink-subtle'"
+                :class="trimmedLength > 500 ? 'text-rose-600' : 'text-ink-subtle'"
               >
                 {{ trimmedLength }} / 500
               </span>
@@ -202,7 +202,7 @@ onMounted(() => {
             <button
               type="button"
               :disabled="submitting || trimmedLength === 0 || trimmedLength > 500"
-              class="inline-flex items-center gap-1.5 h-8 rounded-md bg-ink px-4 text-xs font-medium text-canvas hover:bg-white transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+              class="inline-flex items-center gap-1.5 h-8 rounded-full bg-accent px-4 text-xs font-bold text-white hover:bg-accent-hover transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
               @click="handleSubmit"
             >
               <Loader2 v-if="submitting" class="h-3.5 w-3.5 animate-spin" />
@@ -217,12 +217,12 @@ onMounted(() => {
     <!-- 游客登录引导 -->
     <div
       v-else
-      class="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-white/[0.07] bg-surface px-4 py-3"
+      class="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-[#FAFAFA] px-4 py-3"
     >
-      <p class="text-sm text-ink-muted">登录后即可发表评论，与创作者交流</p>
+      <p class="text-sm text-ink-muted">登录后即可发表评论，与画师交流</p>
       <RouterLink
         :to="{ path: '/login', query: { redirect: route.fullPath } }"
-        class="inline-flex h-8 items-center rounded-md bg-ink px-3.5 text-xs font-medium text-canvas hover:bg-white transition-colors"
+        class="inline-flex h-8 items-center rounded-full bg-accent px-4 text-xs font-bold text-white hover:bg-accent-hover transition-colors"
       >
         去登录
       </RouterLink>
@@ -244,8 +244,8 @@ onMounted(() => {
       还没有人留言，来写下第一条点评吧
     </div>
 
-    <!-- 评论列表（纯文本安全插值，严禁 v-html） -->
-    <div v-else class="divide-y divide-white/[0.06]">
+    <!-- 评论列表 -->
+    <div v-else class="divide-y divide-line">
       <div v-for="comment in comments" :key="comment.id" class="py-4 first:pt-1 last:pb-1">
         <div class="flex items-start gap-3">
           <RouterLink :to="`/users/${comment.author.id}`" class="shrink-0">
@@ -256,13 +256,13 @@ onMounted(() => {
               <div class="flex flex-wrap items-center gap-2 min-w-0">
                 <RouterLink
                   :to="`/users/${comment.author.id}`"
-                  class="truncate text-sm font-medium text-ink hover:text-white transition-colors"
+                  class="truncate text-sm font-bold text-ink hover:text-accent transition-colors"
                 >
                   {{ comment.author.nickname }}
                 </RouterLink>
                 <span
                   v-if="comment.author.id === wallpaperAuthorId"
-                  class="rounded border border-white/[0.12] bg-white/[0.05] px-1.5 py-0.5 text-[10px] font-medium text-ink-muted"
+                  class="rounded-full bg-[#EAF5FF] px-2 py-0.5 text-[10px] font-bold text-[#0073C7]"
                 >
                   作者
                 </span>
@@ -276,7 +276,7 @@ onMounted(() => {
                 type="button"
                 aria-label="删除评论"
                 title="删除评论"
-                class="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs text-ink-subtle hover:bg-rose-500/10 hover:text-rose-300 transition-colors cursor-pointer"
+                class="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs text-ink-subtle hover:bg-rose-50 hover:text-rose-600 transition-colors cursor-pointer"
                 @click="pendingDeleteId = comment.id"
               >
                 <Trash2 class="h-3.5 w-3.5" />
@@ -296,10 +296,10 @@ onMounted(() => {
       <button
         type="button"
         :disabled="loadingMore"
-        class="inline-flex items-center gap-1.5 h-8 rounded-md border border-white/[0.1] bg-white/[0.04] px-4 text-xs text-ink-muted hover:text-ink hover:bg-white/[0.08] transition-colors cursor-pointer"
+        class="inline-flex items-center gap-1.5 h-8 rounded-full bg-surface px-5 text-xs font-bold text-ink-muted hover:text-ink hover:bg-surface-hover transition-colors cursor-pointer"
         @click="loadMore"
       >
-        <Loader2 v-if="loadingMore" class="h-3.5 w-3.5 animate-spin" />
+        <Loader2 v-if="loadingMore" class="h-3.5 w-3.5 animate-spin text-accent" />
         <span>{{ loadingMore ? '加载中...' : '加载更多评论' }}</span>
       </button>
     </div>
@@ -307,7 +307,7 @@ onMounted(() => {
     <ConfirmDialog
       :open="pendingDeleteId !== null"
       title="删除这条评论？"
-      description="删除后无法恢复，将从本壁纸评论区中移除。"
+      description="删除后无法恢复，将从本作品评论区中移除。"
       confirm-text="确认删除"
       :danger="true"
       :loading="deleting"
