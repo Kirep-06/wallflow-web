@@ -63,7 +63,6 @@ async function handlePreview(item: WallpaperSummary, index: number): Promise<voi
         width: item.width,
         height: item.height,
         orientation: item.orientation,
-        is_4k: item.is_4k,
         size_bytes: 0,
         mime: 'image/webp',
       },

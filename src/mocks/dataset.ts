@@ -1,27 +1,12 @@
 import type {
   AllowedImageMime,
-  CategoryItem,
   CommentItem,
   TagItem,
   UserProfile,
   WallpaperDetail,
 } from '@/types/api'
-import { computeIs4K, computeOrientation } from '@/utils/format'
+import { computeOrientation } from '@/utils/format'
 import { generateArtworkDataUri, generateAvatarDataUri, type ArtworkScene } from './artwork'
-
-/** 10 个预置分类，与后端 migrations/002_create_wallpapers.sql 严格一致 */
-export const MOCK_CATEGORIES: CategoryItem[] = [
-  { id: '1', slug: 'anime', name: '动漫二次元', sort_no: 10 },
-  { id: '2', slug: 'landscape', name: '自然风景', sort_no: 20 },
-  { id: '3', slug: 'cyberpunk', name: '赛博科幻', sort_no: 30 },
-  { id: '4', slug: 'minimal', name: '极简纯粹', sort_no: 40 },
-  { id: '5', slug: 'game', name: '游戏原画', sort_no: 50 },
-  { id: '6', slug: 'illustration', name: '插画艺术', sort_no: 60 },
-  { id: '7', slug: 'architecture', name: '城市建筑', sort_no: 70 },
-  { id: '8', slug: 'animal', name: '萌宠动物', sort_no: 80 },
-  { id: '9', slug: 'abstract', name: '抽象光影', sort_no: 90 },
-  { id: '10', slug: 'other', name: '其他精选', sort_no: 100 },
-]
 
 export const MOCK_TAGS: TagItem[] = [
   { id: '101', name: '4k', use_count: 342 },
@@ -827,13 +812,11 @@ const RAW_WALLPAPERS: RawSeedWallpaper[] = [
 
 export function createInitialWallpapers(users: MockUserRecord[]): WallpaperDetail[] {
   const userMap = new Map(users.map((u) => [u.id, u]))
-  const catMap = new Map(MOCK_CATEGORIES.map((c) => [c.id, c]))
   const tagByName = new Map(MOCK_TAGS.map((t) => [t.name, t]))
   const now = Date.now()
 
   return RAW_WALLPAPERS.map((raw, idx) => {
     const author = userMap.get(raw.authorId) ?? users[0]!
-    const category = catMap.get(raw.categoryId) ?? MOCK_CATEGORIES[0]!
     const tags = raw.tagNames
       .map((name) => tagByName.get(name))
       .filter((t): t is TagItem => Boolean(t))
@@ -855,7 +838,6 @@ export function createInitialWallpapers(users: MockUserRecord[]): WallpaperDetai
       width: raw.width,
       height: raw.height,
       orientation: computeOrientation(raw.width, raw.height),
-      is_4k: computeIs4K(raw.width, raw.height),
       size_bytes: raw.sizeBytes,
       mime: raw.mime,
       like_count: raw.likes,
@@ -864,7 +846,6 @@ export function createInitialWallpapers(users: MockUserRecord[]): WallpaperDetai
       comment_count: 0, // 由初始评论数回填
       is_liked: false,
       is_favorited: false,
-      category,
       tags,
       author: {
         id: author.id,

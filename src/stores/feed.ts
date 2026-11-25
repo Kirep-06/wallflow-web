@@ -1,10 +1,9 @@
 import { ref } from 'vue'
 import { defineStore } from 'pinia'
 import { wallpaperService } from '@/services/wallpaper'
-import type { CategoryItem, TagItem, WallpaperSummary } from '@/types/api'
+import type { TagItem, WallpaperSummary } from '@/types/api'
 
 export const useFeedStore = defineStore('feed', () => {
-  const categories = ref<CategoryItem[]>([])
   const hotTags = ref<TagItem[]>([])
   const metaLoaded = ref(false)
 
@@ -17,12 +16,12 @@ export const useFeedStore = defineStore('feed', () => {
 
   async function ensureMetaLoaded(): Promise<void> {
     if (metaLoaded.value) return
-    const [cats, tags] = await Promise.all([
-      wallpaperService.listCategories(),
-      wallpaperService.listTags({ limit: 18 }),
-    ])
-    categories.value = cats
-    hotTags.value = tags
+    hotTags.value = await wallpaperService.listTags({ limit: 30 })
+    metaLoaded.value = true
+  }
+
+  async function refreshHotTags(): Promise<void> {
+    hotTags.value = await wallpaperService.listTags({ limit: 30 })
     metaLoaded.value = true
   }
 
@@ -55,7 +54,7 @@ export const useFeedStore = defineStore('feed', () => {
     hotHasMore.value = hasMore
   }
 
-  /** 同步热门榜缓存中单张壁纸的点赞/收藏/下载计数，保障返回 Tab 态一致 */
+  /** 同步热门榜缓存中单张作品的点赞/收藏/下载计数，保障返回 Tab 态一致 */
   function syncHotItem(id: string, patch: Partial<WallpaperSummary>): void {
     const target = hotItems.value.find((w) => w.id === id)
     if (target) {
@@ -64,7 +63,6 @@ export const useFeedStore = defineStore('feed', () => {
   }
 
   return {
-    categories,
     hotTags,
     metaLoaded,
     hotItems,
@@ -73,6 +71,7 @@ export const useFeedStore = defineStore('feed', () => {
     hotHasMore,
     hotLastFetchedAt,
     ensureMetaLoaded,
+    refreshHotTags,
     resetHotCache,
     setHotFirstPage,
     appendHotPage,

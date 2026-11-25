@@ -69,7 +69,6 @@ const detailImages = computed(() => {
       width: wallpaper.value.width,
       height: wallpaper.value.height,
       orientation: wallpaper.value.orientation,
-      is_4k: wallpaper.value.is_4k,
       size_bytes: wallpaper.value.size_bytes,
       mime: wallpaper.value.mime,
     },
@@ -540,20 +539,9 @@ onMounted(() => void loadDetail())
                 {{ formatOrientation(currentImage?.orientation ?? wallpaper.orientation) }} · {{ formatMimeLabel(currentMime) }}
               </dd>
             </div>
-            <div class="flex items-center justify-between py-2">
+            <div class="flex items-center justify-between py-2 last:pb-0">
               <dt class="text-ink-subtle">文件体积</dt>
               <dd class="font-medium tabular-nums text-ink">{{ formatBytes(currentImage?.size_bytes || wallpaper.size_bytes) }}</dd>
-            </div>
-            <div class="flex items-center justify-between py-2 last:pb-0">
-              <dt class="text-ink-subtle">所属分类</dt>
-              <dd>
-                <RouterLink
-                  :to="{ path: '/', query: { category_id: wallpaper.category.id } }"
-                  class="font-medium text-ink underline underline-offset-4 decoration-white/30 hover:decoration-white transition-colors"
-                >
-                  {{ wallpaper.category.name }}
-                </RouterLink>
-              </dd>
             </div>
           </dl>
 

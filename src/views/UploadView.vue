@@ -1,13 +1,15 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import {
   AlertCircle,
   ArrowUpLeft,
   CheckCircle2,
   CloudUpload,
+  Hash,
   ImagePlus,
   Loader2,
+  Plus,
   X,
 } from 'lucide-vue-next'
 import { getFriendlyErrorMessage } from '@/api/errors'
@@ -20,6 +22,7 @@ import type { AllowedImageMime } from '@/types/api'
 import { formatBytes, inspectLocalImage, type LocalImageInspection } from '@/utils/format'
 
 const MAX_IMAGES = 9
+const MAX_TAGS = 10
 
 interface DraftImage {
   uid: string
@@ -39,8 +42,9 @@ const dragging = ref(false)
 
 const title = ref('')
 const description = ref('')
-const selectedParentId = ref('')
-const selectedChildId = ref('')
+const tags = ref<string[]>([])
+const tagInput = ref('')
+const tagError = ref('')
 
 const formError = ref('')
 const uploadStage = ref<'idle' | 'uploading' | 'publishing'>('idle')
@@ -48,19 +52,15 @@ const currentUploadIndex = ref(0)
 const currentUploadPercent = ref(0)
 
 const isSubmitting = computed(() => uploadStage.value !== 'idle')
-const parentCategories = computed(() =>
-  feedStore.categories.filter((c) => !c.parent_id || c.parent_id === '0'),
-)
-const childCategories = computed(() => {
-  if (!selectedParentId.value) return []
-  return feedStore.categories.filter((c) => c.parent_id === selectedParentId.value)
-})
-const finalCategoryId = computed(() => selectedChildId.value || selectedParentId.value)
-
 const hasInvalidImages = computed(() =>
   draftImages.value.some((img) => img.inspection.errors.length > 0),
 )
 const remainingSlots = computed(() => Math.max(0, MAX_IMAGES - draftImages.value.length))
+
+const suggestedTags = computed(() => {
+  const chosen = new Set(tags.value)
+  return feedStore.hotTags.filter((t) => !chosen.has(t.name)).slice(0, 12)
+})
 
 const canSubmit = computed(() => {
   return (
@@ -69,7 +69,6 @@ const canSubmit = computed(() => {
     !hasInvalidImages.value &&
     title.value.trim().length >= 1 &&
     title.value.trim().length <= 80 &&
-    Boolean(finalCategoryId.value) &&
     !isSubmitting.value
   )
 })
@@ -84,9 +83,42 @@ const stageLabel = computed(() => {
   return ''
 })
 
-watch(selectedParentId, () => {
-  selectedChildId.value = ''
-})
+function addTag(raw: string): void {
+  tagError.value = ''
+  const cleaned = raw.trim().replace(/^#+/, '').toLowerCase()
+  if (!cleaned) return
+  if (tags.value.length >= MAX_TAGS) {
+    tagError.value = `最多添加 ${MAX_TAGS} 个标签`
+    return
+  }
+  if (cleaned.length > 24) {
+    tagError.value = '单个标签长度不能超过 24 个字符'
+    return
+  }
+  if (/[\s,，]/.test(cleaned)) {
+    tagError.value = '标签不能包含空格或逗号'
+    return
+  }
+  if (tags.value.includes(cleaned)) {
+    tagInput.value = ''
+    return
+  }
+  tags.value.push(cleaned)
+  tagInput.value = ''
+}
+
+function handleTagKeydown(e: KeyboardEvent): void {
+  if (e.key === 'Enter' || e.key === ',' || e.key === '，') {
+    e.preventDefault()
+    addTag(tagInput.value)
+  } else if (e.key === 'Backspace' && !tagInput.value && tags.value.length > 0) {
+    tags.value.pop()
+  }
+}
+
+function removeTag(name: string): void {
+  tags.value = tags.value.filter((t) => t !== name)
+}
 
 async function addFiles(fileList: FileList | File[]): Promise<void> {
   formError.value = ''
@@ -95,7 +127,7 @@ async function addFiles(fileList: FileList | File[]): Promise<void> {
 
   const available = remainingSlots.value
   if (available <= 0) {
-    toast.warning(`单条帖子最多上传 ${MAX_IMAGES} 张壁纸`)
+    toast.warning(`单条帖子最多上传 ${MAX_IMAGES} 张图片`)
     return
   }
 
@@ -153,6 +185,9 @@ function setAsCover(uid: string): void {
 }
 
 async function handleSubmit(): Promise<void> {
+  if (tagInput.value.trim()) {
+    addTag(tagInput.value)
+  }
   if (!canSubmit.value) return
   formError.value = ''
 
@@ -188,13 +223,14 @@ async function handleSubmit(): Promise<void> {
     const created = await wallpaperService.createWallpaper({
       title: title.value.trim(),
       description: description.value.trim() || undefined,
-      category_id: finalCategoryId.value,
+      tags: tags.value.length > 0 ? tags.value : undefined,
       object_keys: uploadedKeys,
     })
 
     feedStore.resetHotCache()
+    void feedStore.refreshHotTags()
     void authStore.refreshProfile()
-    toast.success(`发布成功，共上传 ${uploadedKeys.length} 张壁纸`)
+    toast.success(`发布成功，共上传 ${uploadedKeys.length} 张作品`)
     void router.replace(`/wallpapers/${created.id}`)
   } catch (err) {
     formError.value = getFriendlyErrorMessage(err)
@@ -208,9 +244,6 @@ async function handleSubmit(): Promise<void> {
 
 onMounted(async () => {
   await feedStore.ensureMetaLoaded()
-  if (!selectedParentId.value && parentCategories.value.length > 0) {
-    selectedParentId.value = parentCategories.value[0]!.id
-  }
 })
 
 onUnmounted(() => {
@@ -225,9 +258,9 @@ onUnmounted(() => {
     <!-- 顶部标题 -->
     <div class="mb-6 flex flex-wrap items-end justify-between gap-4 border-b border-white/[0.06] pb-4">
       <div>
-        <h1 class="text-xl sm:text-2xl font-semibold tracking-tight text-ink">发布壁纸帖子</h1>
+        <h1 class="text-xl sm:text-2xl font-semibold tracking-tight text-ink">发布图片作品</h1>
         <p class="mt-1 text-xs sm:text-sm text-ink-muted">
-          支持单帖一次上传 1~{{ MAX_IMAGES }} 张高清原图（JPG / PNG / WebP，单张 ≤ 20 MB），首张将作为帖子封面。
+          支持单帖一次上传 1~{{ MAX_IMAGES }} 张任意比例静态图（JPG / PNG / WebP，单张 ≤ 20 MB），首张将作为帖子封面。
         </p>
       </div>
       <span class="text-xs text-ink-subtle tabular-nums">
@@ -238,7 +271,6 @@ onUnmounted(() => {
     <div class="grid grid-cols-1 lg:grid-cols-[minmax(0,1.25fr)_380px] gap-6 items-start">
       <!-- 左侧：多图拖拽上传与九宫格预览 -->
       <div class="space-y-4">
-        <!-- 拖拽区（未达上限时显示，使用原生 button 保障键盘可聚焦） -->
         <button
           v-if="remainingSlots > 0"
           type="button"
@@ -259,10 +291,10 @@ onUnmounted(() => {
             <ImagePlus class="h-5 w-5" />
           </span>
           <span class="block text-sm font-medium text-ink">
-            {{ draftImages.length === 0 ? '点击或拖拽壁纸到此处上传' : `继续添加壁纸（还可添加 ${remainingSlots} 张）` }}
+            {{ draftImages.length === 0 ? '点击或拖拽图片到此处上传' : `继续添加图片（还可添加 ${remainingSlots} 张）` }}
           </span>
           <span class="mt-1 block text-xs text-ink-subtle">
-            长边 ≥ 1280px、短边 ≥ 480px，支持批量多选原图直传七牛云
+            不限宽高比（分辨率 ≥ 100×100），支持批量多选原图直传七牛云
           </span>
         </button>
 
@@ -284,7 +316,6 @@ onUnmounted(() => {
               <img :src="img.previewUrl" :alt="img.file.name" class="h-full w-full object-cover" />
             </div>
 
-            <!-- 左上角封面/序号标 -->
             <span
               class="absolute top-2 left-2 rounded-md px-1.5 py-0.5 text-[10px] font-semibold"
               :class="
@@ -296,7 +327,6 @@ onUnmounted(() => {
               {{ idx === 0 ? '封面' : `#${idx + 1}` }}
             </span>
 
-            <!-- 右上角删除按钮 -->
             <button
               type="button"
               :disabled="isSubmitting"
@@ -307,17 +337,10 @@ onUnmounted(() => {
               <X class="h-3.5 w-3.5" />
             </button>
 
-            <!-- 底部规格信息 + 设为封面 -->
             <div class="p-2.5 space-y-1">
               <div class="flex items-center justify-between gap-1 text-[11px]">
                 <span class="tabular-nums text-ink-muted truncate">
                   {{ img.inspection.width }}×{{ img.inspection.height }}
-                </span>
-                <span
-                  v-if="img.inspection.is4k"
-                  class="rounded bg-amber-500/15 border border-amber-400/30 px-1 text-[10px] font-semibold text-amber-300"
-                >
-                  4K
                 </span>
               </div>
 
@@ -334,7 +357,6 @@ onUnmounted(() => {
                 </button>
               </div>
 
-              <!-- 校验状态提示 -->
               <p
                 v-if="img.inspection.errors.length > 0"
                 class="flex items-start gap-1 text-[11px] text-rose-400 leading-snug pt-0.5"
@@ -347,7 +369,7 @@ onUnmounted(() => {
                 class="flex items-center gap-1 text-[11px] text-emerald-400/90 pt-0.5"
               >
                 <CheckCircle2 class="h-3 w-3 shrink-0" />
-                <span>规格通过</span>
+                <span>校验通过</span>
               </p>
             </div>
           </div>
@@ -363,14 +385,14 @@ onUnmounted(() => {
         />
       </div>
 
-      <!-- 右侧：帖子信息表单 -->
+      <!-- 右侧：帖子信息与标签表单 -->
       <form
         class="rounded-2xl border border-white/[0.08] bg-surface p-5 space-y-4 lg:sticky lg:top-20"
         @submit.prevent="handleSubmit"
       >
         <div class="space-y-1.5">
           <div class="flex items-center justify-between">
-            <label for="wp-title" class="text-xs font-medium text-ink-muted">帖子标题 *</label>
+            <label for="wp-title" class="text-xs font-medium text-ink-muted">作品标题 *</label>
             <span class="text-[11px] tabular-nums text-ink-subtle">{{ title.trim().length }} / 80</span>
           </div>
           <input
@@ -378,14 +400,14 @@ onUnmounted(() => {
             v-model="title"
             required
             maxlength="80"
-            placeholder="给这组壁纸起个标题..."
+            placeholder="给这组作品起个标题..."
             class="w-full h-9 rounded-lg border border-white/[0.1] bg-canvas px-3 text-sm text-ink placeholder:text-ink-subtle focus:outline-none focus:border-white/30"
           />
         </div>
 
         <div class="space-y-1.5">
           <div class="flex items-center justify-between">
-            <label for="wp-desc" class="text-xs font-medium text-ink-muted">帖子描述（可选）</label>
+            <label for="wp-desc" class="text-xs font-medium text-ink-muted">作品描述（可选）</label>
             <span class="text-[11px] tabular-nums text-ink-subtle">{{ description.trim().length }} / 500</span>
           </div>
           <textarea
@@ -393,42 +415,79 @@ onUnmounted(() => {
             v-model="description"
             rows="3"
             maxlength="500"
-            placeholder="写点拍摄地点、画师出处或搭配建议，将直接展示在首页帖子卡片上..."
+            placeholder="写点画师出处、创作灵感或说明，将直接展示在首页帖子卡片上..."
             class="w-full rounded-lg border border-white/[0.1] bg-canvas px-3 py-2 text-xs leading-relaxed text-ink placeholder:text-ink-subtle focus:outline-none focus:border-white/30 resize-none"
           />
         </div>
 
-        <!-- 两级分类选择：一级大分类 + 二级小分类（可选） -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div class="space-y-1.5">
-            <label for="wp-parent-cat" class="text-xs font-medium text-ink-muted">一级大分类 *</label>
-            <select
-              id="wp-parent-cat"
-              v-model="selectedParentId"
-              required
-              class="w-full h-9 rounded-lg border border-white/[0.1] bg-canvas px-3 text-sm text-ink focus:outline-none focus:border-white/30"
-            >
-              <option v-for="cat in parentCategories" :key="cat.id" :value="cat.id">
-                {{ cat.name }}
-              </option>
-            </select>
+        <!-- 标签输入（Pixiv 风格，最多 10 个，支持自由输入 + 热门点选） -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <label for="wp-tags" class="text-xs font-medium text-ink-muted">标签（可选，最多 {{ MAX_TAGS }} 个）</label>
+            <span class="text-[11px] tabular-nums text-ink-subtle">{{ tags.length }} / {{ MAX_TAGS }}</span>
           </div>
 
-          <div class="space-y-1.5">
-            <label for="wp-child-cat" class="text-xs font-medium text-ink-muted">
-              细分板块（可选）
-            </label>
-            <select
-              id="wp-child-cat"
-              v-model="selectedChildId"
-              :disabled="childCategories.length === 0"
-              class="w-full h-9 rounded-lg border border-white/[0.1] bg-canvas px-3 text-sm text-ink focus:outline-none focus:border-white/30 disabled:opacity-50"
+          <div class="flex items-center gap-1.5">
+            <div class="relative flex-1 min-w-0">
+              <Hash class="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-ink-subtle" />
+              <input
+                id="wp-tags"
+                v-model="tagInput"
+                type="text"
+                maxlength="24"
+                :disabled="tags.length >= MAX_TAGS || isSubmitting"
+                placeholder="输入标签后按回车添加..."
+                class="w-full h-9 rounded-lg border border-white/[0.1] bg-canvas pl-8 pr-3 text-xs text-ink placeholder:text-ink-subtle focus:outline-none focus:border-white/30 disabled:opacity-50"
+                @keydown="handleTagKeydown"
+              />
+            </div>
+            <button
+              type="button"
+              :disabled="!tagInput.trim() || tags.length >= MAX_TAGS || isSubmitting"
+              class="h-9 rounded-lg border border-white/[0.1] bg-white/[0.04] px-3 text-xs font-medium text-ink hover:bg-white/[0.09] transition-colors cursor-pointer disabled:opacity-40"
+              @click="addTag(tagInput)"
             >
-              <option value="">不细分（直属大类）</option>
-              <option v-for="sub in childCategories" :key="sub.id" :value="sub.id">
-                {{ sub.name }}
-              </option>
-            </select>
+              添加
+            </button>
+          </div>
+
+          <p v-if="tagError" class="text-[11px] text-rose-400">{{ tagError }}</p>
+
+          <!-- 已添加标签 -->
+          <div v-if="tags.length > 0" class="flex flex-wrap gap-1.5 pt-0.5">
+            <span
+              v-for="tag in tags"
+              :key="tag"
+              class="inline-flex items-center gap-1 rounded-md border border-white/15 bg-white/[0.07] px-2 py-1 text-xs text-ink"
+            >
+              <span>#{{ tag }}</span>
+              <button
+                type="button"
+                :aria-label="`移除标签 ${tag}`"
+                class="text-ink-subtle hover:text-white cursor-pointer"
+                @click="removeTag(tag)"
+              >
+                <X class="h-3 w-3" />
+              </button>
+            </span>
+          </div>
+
+          <!-- 热门标签快速点选 -->
+          <div v-if="suggestedTags.length > 0 && tags.length < MAX_TAGS" class="space-y-1.5 pt-1">
+            <p class="text-[11px] text-ink-subtle">热门标签推荐（点击添加）</p>
+            <div class="flex flex-wrap gap-1.5">
+              <button
+                v-for="tag in suggestedTags"
+                :key="tag.id"
+                type="button"
+                :disabled="isSubmitting"
+                class="inline-flex items-center gap-0.5 rounded-md border border-white/[0.08] bg-canvas px-2 py-0.5 text-[11px] text-ink-muted hover:text-ink hover:border-white/20 transition-colors cursor-pointer"
+                @click="addTag(tag.name)"
+              >
+                <Plus class="h-2.5 w-2.5" />
+                <span>{{ tag.name }}</span>
+              </button>
+            </div>
           </div>
         </div>
 
@@ -460,7 +519,7 @@ onUnmounted(() => {
           <Loader2 v-if="isSubmitting" class="h-4 w-4 animate-spin" />
           <CloudUpload v-else class="h-4 w-4" />
           <span>
-            {{ isSubmitting ? '发布中...' : `发布帖子（${draftImages.length} 张壁纸）` }}
+            {{ isSubmitting ? '发布中...' : `发布作品（${draftImages.length} 张图片）` }}
           </span>
         </button>
       </form>

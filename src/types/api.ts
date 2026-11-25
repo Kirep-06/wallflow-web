@@ -72,31 +72,13 @@ export interface AuthResult extends TokenPair {
   user: UserProfile
 }
 
-// ==================== Category & Tag (M2) ====================
-
-export interface CategoryItem {
-  id: string
-  parent_id?: string
-  slug: string
-  name: string
-  description?: string
-  sort_no: number
-  /** 可选分类图标 URL（后台配置后自动生效） */
-  icon_url?: string
-  wallpaper_count?: number
-  weekly_new_count?: number
-  download_count?: number
-}
-
-export interface CategoryList {
-  items: CategoryItem[]
-}
+// ==================== Tag (M2) ====================
 
 export interface TagItem {
   id: string
   name: string
   use_count: number
-  /** 可选标签图标 URL（后续后台配置后自动生效） */
+  /** 可选标签图标 URL（后台配置后自动生效） */
   icon_url?: string
 }
 
@@ -145,7 +127,6 @@ export interface WallpaperImageItem {
   width: number
   height: number
   orientation: WallpaperOrientation
-  is_4k: boolean
   size_bytes: number
   mime: string
 }
@@ -153,7 +134,6 @@ export interface WallpaperImageItem {
 export interface CreateWallpaperRequest {
   title: string
   description?: string
-  category_id: string
   tags?: string[]
   object_key?: string
   object_keys?: string[]
@@ -168,7 +148,6 @@ export interface WallpaperSummary {
   width: number
   height: number
   orientation: WallpaperOrientation
-  is_4k: boolean
   view_count?: number
   hot_score?: number
   like_count: number
@@ -177,7 +156,7 @@ export interface WallpaperSummary {
   comment_count: number
   is_liked: boolean
   is_favorited: boolean
-  category: CategoryItem
+  tags?: TagItem[]
   images?: WallpaperImageItem[]
   author: WallpaperAuthor
   created_at: string
@@ -192,7 +171,6 @@ export interface WallpaperDetail extends WallpaperSummary {
 }
 
 export interface ListWallpapersParams extends CursorPageParams {
-  category_id?: string
   tag_id?: string
 }
 

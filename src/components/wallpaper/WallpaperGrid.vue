@@ -2,6 +2,7 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { Loader2 } from 'lucide-vue-next'
 import type { WallpaperSummary } from '@/types/api'
+import { clampWaterfallHeightRatio } from '@/utils/format'
 import WallpaperCard from './WallpaperCard.vue'
 
 const props = withDefaults(
@@ -93,7 +94,7 @@ const columns = computed<IndexedEntry[][]>(() => {
       }
     }
     cols[shortest]!.push({ item, index })
-    const ratio = item.height / Math.max(1, item.width)
+    const ratio = clampWaterfallHeightRatio(item.width, item.height)
     heights[shortest] = heights[shortest]! + ratio + 0.08
   })
 

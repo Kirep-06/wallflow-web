@@ -11,7 +11,7 @@ import { useAuthStore } from '@/stores/auth'
 import { useFeedStore } from '@/stores/feed'
 import { useToastStore } from '@/stores/toast'
 import type { WallpaperSummary } from '@/types/api'
-import { formatCount } from '@/utils/format'
+import { clampPostAspectRatio, clampWaterfallHeightRatio, formatCount } from '@/utils/format'
 
 const props = defineProps<{
   item: WallpaperSummary
@@ -35,12 +35,16 @@ const likeLock = ref(false)
 const favLock = ref(false)
 const imgLoaded = ref(false)
 
-/** 利用真实 width / height 提前占位消除 CLS */
+/** 利用钳制后的高度比（h/w ∈ [0.45, 1.85]）提前占位消除 CLS 并防超长图失衡 */
 const aspectRatioStyle = computed(() => {
-  const w = Math.max(1, props.item.width)
-  const h = Math.max(1, props.item.height)
-  return { aspectRatio: `${w} / ${h}` }
+  const heightRatio = clampWaterfallHeightRatio(props.item.width, props.item.height)
+  return { aspectRatio: `${1 / heightRatio}` }
 })
+
+const shapeBadge = computed(() => clampPostAspectRatio(props.item.width, props.item.height).badge)
+const coverFocusClass = computed(() =>
+  props.item.orientation === 2 ? 'object-[50%_20%]' : 'object-center',
+)
 
 const rankBadgeClass = computed(() => {
   if (props.rank === 1) {
@@ -207,12 +211,12 @@ async function handleQuickDownload(): Promise<void> {
         loading="lazy"
         decoding="async"
         class="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.025]"
-        :class="imgLoaded ? 'opacity-100' : 'opacity-0'"
+        :class="[coverFocusClass, imgLoaded ? 'opacity-100' : 'opacity-0']"
         @load="imgLoaded = true"
       />
     </RouterLink>
 
-    <!-- 左上角克制角标：热门排位 + 4K 徽标 -->
+    <!-- 左上角克制角标：热门排位 + 多图 + 异形图提示 -->
     <div class="pointer-events-none absolute top-2 left-2 z-20 flex items-center gap-1.5">
       <span
         v-if="rank !== undefined"
@@ -222,16 +226,16 @@ async function handleQuickDownload(): Promise<void> {
         #{{ rank }}
       </span>
       <span
-        v-if="item.is_4k"
-        class="inline-flex h-5.5 items-center rounded bg-black/75 border border-white/15 px-1.5 text-[11px] font-semibold tracking-wider text-amber-300"
-      >
-        4K
-      </span>
-      <span
         v-if="(item.images?.length ?? 0) > 1"
         class="inline-flex h-5.5 items-center rounded bg-black/75 border border-white/15 px-1.5 text-[11px] font-medium tabular-nums text-white/90"
       >
         {{ item.images?.length }}P
+      </span>
+      <span
+        v-if="shapeBadge"
+        class="inline-flex h-5.5 items-center rounded bg-black/75 border border-white/15 px-1.5 text-[11px] font-medium text-white/85"
+      >
+        {{ shapeBadge }}
       </span>
     </div>
 

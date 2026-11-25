@@ -1,30 +1,24 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
-import { ChevronRight, FileText, Flame } from 'lucide-vue-next'
+import { ChevronRight, FileText, Flame, Hash } from 'lucide-vue-next'
 import { wallpaperService } from '@/services/wallpaper'
 import { useFeedStore } from '@/stores/feed'
-import type { CategoryItem, WallpaperSummary } from '@/types/api'
+import type { TagItem, WallpaperSummary } from '@/types/api'
 import { formatCount, formatHotScore } from '@/utils/format'
 
 const props = withDefaults(
   defineProps<{
-    activeCategory?: CategoryItem | null
-    childCount?: number
+    activeTag?: TagItem | null
   }>(),
   {
-    activeCategory: null,
-    childCount: 0,
+    activeTag: null,
   },
 )
 
 const feedStore = useFeedStore()
 const loading = ref(false)
 const loadError = ref(false)
-const categoryHotItems = ref<WallpaperSummary[]>([])
-
-const isParentCategory = computed(
-  () => Boolean(props.activeCategory && (!props.activeCategory.parent_id || props.activeCategory.parent_id === '0')),
-)
+const tagHotItems = ref<WallpaperSummary[]>([])
 
 function calcHeatValue(item: WallpaperSummary): number {
   if (typeof item.hot_score === 'number' && item.hot_score > 0) {
@@ -40,9 +34,9 @@ function calcHeat(item: WallpaperSummary): string {
   return formatCount(calcHeatValue(item))
 }
 
-/** 选中具体模块时展示模块专属 Top10，否则展示全站 Top10（按展示热度分单调降序，避免名次与分值倒挂） */
+/** 选中具体标签时展示该标签 Top10，否则展示全站 Top10 */
 const topItems = computed(() => {
-  const source = props.activeCategory ? categoryHotItems.value : feedStore.hotItems
+  const source = props.activeTag ? tagHotItems.value : feedStore.hotItems
   return [...source].sort((a, b) => calcHeatValue(b) - calcHeatValue(a)).slice(0, 10)
 })
 const topOne = computed(() => topItems.value[0] ?? null)
@@ -52,6 +46,10 @@ function rankColor(rank: number): string {
   if (rank === 2) return 'text-zinc-200 font-bold'
   if (rank === 3) return 'text-orange-400 font-bold'
   return 'text-ink-subtle font-medium'
+}
+
+function coverFocusClass(item: WallpaperSummary): string {
+  return item.orientation === 2 ? 'object-[50%_22%]' : 'object-center'
 }
 
 async function ensureGlobalHotLoaded(): Promise<void> {
@@ -73,14 +71,14 @@ async function ensureGlobalHotLoaded(): Promise<void> {
   }
 }
 
-async function loadCategoryHot(categoryId: string): Promise<void> {
+async function loadTagHot(tagId: string): Promise<void> {
   loading.value = true
   loadError.value = false
   try {
-    const page = await wallpaperService.listCategoryHot(categoryId, 10)
-    categoryHotItems.value = page.items
+    const page = await wallpaperService.listTagHot(tagId, 10)
+    tagHotItems.value = page.items
   } catch {
-    categoryHotItems.value = []
+    tagHotItems.value = []
     loadError.value = true
   } finally {
     loading.value = false
@@ -88,18 +86,18 @@ async function loadCategoryHot(categoryId: string): Promise<void> {
 }
 
 function handleRetryHot(): void {
-  if (props.activeCategory?.id) {
-    void loadCategoryHot(props.activeCategory.id)
+  if (props.activeTag?.id) {
+    void loadTagHot(props.activeTag.id)
   } else {
     void ensureGlobalHotLoaded()
   }
 }
 
 watch(
-  () => props.activeCategory?.id ?? '',
-  (catId) => {
-    if (catId) {
-      void loadCategoryHot(catId)
+  () => props.activeTag?.id ?? '',
+  (tagId) => {
+    if (tagId) {
+      void loadTagHot(tagId)
     } else {
       void ensureGlobalHotLoaded()
     }
@@ -107,8 +105,8 @@ watch(
 )
 
 onMounted(() => {
-  if (props.activeCategory?.id) {
-    void loadCategoryHot(props.activeCategory.id)
+  if (props.activeTag?.id) {
+    void loadTagHot(props.activeTag.id)
   } else {
     void ensureGlobalHotLoaded()
   }
@@ -119,62 +117,26 @@ onMounted(() => {
   <aside
     class="flex flex-col gap-3.5 max-h-[calc(100vh-92px)] overflow-y-auto no-scrollbar"
   >
-    <!-- 1. 选中具体大类/小类时，顶部展示「关于该模块」介绍与统计卡片 -->
+    <!-- 1. 选中标签时展示轻量标签概览 -->
     <div
-      v-if="activeCategory"
-      class="shrink-0 rounded-2xl border border-white/[0.07] bg-surface p-4 space-y-3.5"
+      v-if="activeTag"
+      class="shrink-0 rounded-2xl border border-white/[0.07] bg-surface p-4 space-y-2"
     >
-      <div class="flex items-baseline justify-between gap-2">
-        <h2 class="text-[15px] font-bold text-ink tracking-tight truncate">
-          关于{{ activeCategory.name }}{{ isParentCategory ? '大类' : '板块' }}
+      <div class="flex items-center justify-between gap-2">
+        <h2 class="inline-flex items-center gap-1.5 text-[15px] font-bold text-ink tracking-tight truncate">
+          <Hash class="h-4 w-4 text-ink-muted shrink-0" />
+          <span class="truncate">{{ activeTag.name }}</span>
         </h2>
-        <span
-          v-if="isParentCategory && childCount > 0"
-          class="shrink-0 text-[11px] text-ink-subtle tabular-nums"
-        >
-          下设 {{ childCount }} 个板块
+        <span class="shrink-0 text-xs text-ink-subtle tabular-nums">
+          {{ formatCount(activeTag.use_count) }} 作品
         </span>
       </div>
-
       <p class="text-xs leading-relaxed text-ink-muted">
-        {{
-          activeCategory.description ||
-          `收录「${activeCategory.name}」精选高清壁纸与同好分享，欢迎发帖展示你的桌面美学。`
-        }}
+        当前浏览 #{{ activeTag.name }} 标签下的最新投稿与热门作品。
       </p>
-
-      <!-- 模块三项真实统计指标 -->
-      <div class="grid grid-cols-3 gap-2">
-        <div
-          class="rounded-xl border border-white/[0.06] bg-white/[0.03] px-2.5 py-2.5 text-center"
-        >
-          <p class="text-sm font-bold tabular-nums text-ink">
-            {{ formatCount(activeCategory.wallpaper_count ?? 0) }}
-          </p>
-          <p class="mt-0.5 text-[11px] text-ink-subtle">张壁纸</p>
-        </div>
-
-        <div
-          class="rounded-xl border border-white/[0.06] bg-white/[0.03] px-2.5 py-2.5 text-center"
-        >
-          <p class="text-sm font-bold tabular-nums text-ink">
-            {{ formatCount(activeCategory.weekly_new_count ?? 0) }}
-          </p>
-          <p class="mt-0.5 text-[11px] text-ink-subtle">本周新帖</p>
-        </div>
-
-        <div
-          class="rounded-xl border border-white/[0.06] bg-white/[0.03] px-2.5 py-2.5 text-center"
-        >
-          <p class="text-sm font-bold tabular-nums text-ink">
-            {{ formatCount(activeCategory.download_count ?? 0) }}
-          </p>
-          <p class="mt-0.5 text-[11px] text-ink-subtle">累计下载</p>
-        </div>
-      </div>
     </div>
 
-    <!-- 2. TopN 热榜卡片（全站或当前模块专属） -->
+    <!-- 2. TopN 热榜卡片（全站或当前标签专属） -->
     <div
       class="rounded-2xl border border-white/[0.07] bg-surface flex flex-col min-h-0 overflow-hidden"
     >
@@ -184,12 +146,12 @@ onMounted(() => {
         >
           <FileText class="h-3.5 w-3.5 text-ink-muted shrink-0" />
           <span class="truncate">
-            {{ activeCategory ? `${activeCategory.name} · 热门榜` : '帖子榜 · 近期热度' }}
+            {{ activeTag ? `#${activeTag.name} · 热门榜` : '作品榜 · 近期热度' }}
           </span>
         </div>
 
         <RouterLink
-          v-if="!activeCategory"
+          v-if="!activeTag"
           to="/hot"
           class="shrink-0 inline-flex items-center gap-0.5 text-xs text-ink-subtle hover:text-ink transition-colors"
         >
@@ -219,7 +181,7 @@ onMounted(() => {
 
         <!-- 空态 -->
         <p v-else-if="topItems.length === 0" class="py-8 text-center text-xs text-ink-subtle">
-          该模块暂无热门帖子
+          暂无热门作品
         </p>
 
         <!-- TopN 列表 -->
@@ -235,6 +197,7 @@ onMounted(() => {
               :alt="topOne.title"
               loading="lazy"
               class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+              :class="coverFocusClass(topOne)"
             />
             <div
               class="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-transparent"
@@ -284,6 +247,7 @@ onMounted(() => {
                 :alt="item.title"
                 loading="lazy"
                 class="h-9 w-14 shrink-0 rounded-lg border border-white/[0.08] object-cover bg-[#070709]"
+                :class="coverFocusClass(item)"
               />
 
               <span

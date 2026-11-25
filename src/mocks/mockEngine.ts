@@ -1,6 +1,5 @@
 import type {
   AuthResult,
-  CategoryItem,
   CommentItem,
   CreateWallpaperRequest,
   CursorPageParams,
@@ -23,13 +22,12 @@ import type {
   WallpaperSummary,
 } from '@/types/api'
 import { ApiError, ErrorCode } from '@/api/errors'
-import { computeIs4K, computeOrientation } from '@/utils/format'
+import { computeOrientation } from '@/utils/format'
 import {
   createInitialComments,
   createInitialUsers,
   createInitialWallpapers,
   DEMO_USER_ID,
-  MOCK_CATEGORIES,
   MOCK_TAGS,
   type MockUserRecord,
 } from './dataset'
@@ -86,7 +84,6 @@ class MockEngine {
   private users: MockUserRecord[]
   private wallpapers: WallpaperDetail[]
   private comments: CommentItem[]
-  private categories: CategoryItem[] = [...MOCK_CATEGORIES]
   private tags: TagItem[] = MOCK_TAGS.map((t) => ({ ...t }))
 
   /** followerId -> ordered list of followeeIds (最新关注在前) */
@@ -187,18 +184,18 @@ class MockEngine {
     return {
       id: wp.id,
       title: wp.title,
+      description: wp.description,
       thumb_url: wp.thumb_url,
       width: wp.width,
       height: wp.height,
       orientation: wp.orientation,
-      is_4k: wp.is_4k,
       like_count: wp.like_count,
       fav_count: wp.fav_count,
       download_count: wp.download_count,
       comment_count: wp.comment_count,
       is_liked: isLiked,
       is_favorited: isFavorited,
-      category: wp.category,
+      tags: wp.tags.map((t) => ({ ...t })),
       author,
       created_at: wp.created_at,
     }
@@ -333,12 +330,7 @@ class MockEngine {
     return this.toUserProfile(user)
   }
 
-  // ==================== Categories & Tags ====================
-
-  async listCategories(): Promise<CategoryItem[]> {
-    await delay(70)
-    return this.categories.map((c) => ({ ...c }))
-  }
+  // ==================== Tags ====================
 
   async listTags(params?: { q?: string; limit?: number }): Promise<TagItem[]> {
     await delay(80)
@@ -402,19 +394,31 @@ class MockEngine {
 
   async listWallpapers(params?: ListWallpapersParams): Promise<PageData<WallpaperSummary>> {
     await delay(170)
-    if (params?.category_id && params?.tag_id) {
-      throw new ApiError(ErrorCode.BAD_REQUEST, 'category_id 与 tag_id 不可同时传入', 400)
-    }
     let list = [...this.wallpapers]
-    if (params?.category_id) {
-      list = list.filter((w) => w.category.id === params.category_id)
-    } else if (params?.tag_id) {
+    if (params?.tag_id) {
       list = list.filter((w) => w.tags.some((t) => t.id === params.tag_id))
     }
     const page = paginate(list, params)
     return {
       ...page,
       items: page.items.map((w) => this.toWallpaperSummary(w)),
+    }
+  }
+
+  async listTagHot(tagId: string, limit = 10): Promise<PageData<WallpaperSummary>> {
+    await delay(140)
+    const list = this.wallpapers
+      .filter((w) => w.tags.some((t) => t.id === tagId))
+      .sort(
+        (a, b) =>
+          b.like_count * 18 + b.fav_count * 15 + b.download_count * 12 + b.comment_count * 10 -
+          (a.like_count * 18 + a.fav_count * 15 + a.download_count * 12 + a.comment_count * 10),
+      )
+      .slice(0, limit)
+    return {
+      items: list.map((w) => this.toWallpaperSummary(w)),
+      next_cursor: '',
+      has_more: false,
     }
   }
 
@@ -478,10 +482,6 @@ class MockEngine {
   async createWallpaper(req: CreateWallpaperRequest): Promise<WallpaperDetail> {
     await delay(240)
     const me = this.requireAuth()
-    const category = this.categories.find((c) => c.id === req.category_id)
-    if (!category) {
-      throw new ApiError(ErrorCode.CATEGORY_OR_TAG_INVALID, '分类不存在', 400)
-    }
     const firstKey = req.object_keys?.[0] ?? req.object_key ?? ''
     const uploaded = this.pendingUploads.get(firstKey)
     if (!uploaded) {
@@ -489,7 +489,7 @@ class MockEngine {
     }
 
     const resolvedTags: TagItem[] = []
-    for (const rawName of (req.tags ?? []).slice(0, 5)) {
+    for (const rawName of (req.tags ?? []).slice(0, 10)) {
       const normalized = rawName.trim().toLowerCase()
       if (!normalized) continue
       let found = this.tags.find((t) => t.name === normalized)
@@ -513,7 +513,6 @@ class MockEngine {
       width: uploaded.width,
       height: uploaded.height,
       orientation: computeOrientation(uploaded.width, uploaded.height),
-      is_4k: computeIs4K(uploaded.width, uploaded.height),
       size_bytes: uploaded.sizeBytes,
       mime: uploaded.mime,
       like_count: 0,
@@ -522,7 +521,6 @@ class MockEngine {
       comment_count: 0,
       is_liked: false,
       is_favorited: false,
-      category,
       tags: resolvedTags,
       author: {
         id: me.id,

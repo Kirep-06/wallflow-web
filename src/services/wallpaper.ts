@@ -1,8 +1,6 @@
 import { cleanQuery, http, requestData } from '@/api/http'
 import type {
   ApiEnvelope,
-  CategoryItem,
-  CategoryList,
   CreateWallpaperRequest,
   CursorPageParams,
   HotFeedResult,
@@ -16,15 +14,6 @@ import type {
 import { loadMockEngine, USE_MOCK } from './config'
 
 export const wallpaperService = {
-  async listCategories(): Promise<CategoryItem[]> {
-    if (USE_MOCK) return (await loadMockEngine()).listCategories()
-    const res = await requestData<CategoryList>({
-      url: '/api/v1/categories',
-      method: 'GET',
-    })
-    return res.items
-  },
-
   async listTags(params?: { q?: string; limit?: number }): Promise<TagItem[]> {
     if (USE_MOCK) return (await loadMockEngine()).listTags(params)
     const res = await requestData<TagList>({
@@ -43,7 +32,6 @@ export const wallpaperService = {
       params: cleanQuery({
         cursor: params?.cursor,
         limit: params?.limit,
-        category_id: params?.category_id,
         tag_id: params?.tag_id,
       }),
     })
@@ -73,20 +61,21 @@ export const wallpaperService = {
     }
   },
 
+  async listTagHot(tagId: string, limit = 10): Promise<PageData<WallpaperSummary>> {
+    if (USE_MOCK) return (await loadMockEngine()).listTagHot(tagId, limit)
+    return requestData<PageData<WallpaperSummary>>({
+      url: '/api/v1/feed/hot',
+      method: 'GET',
+      params: cleanQuery({ tag_id: tagId, limit }),
+    })
+  },
+
   async listFollowingFeed(params?: CursorPageParams): Promise<PageData<WallpaperSummary>> {
     if (USE_MOCK) return (await loadMockEngine()).listFollowingFeed(params)
     return requestData<PageData<WallpaperSummary>>({
       url: '/api/v1/feed/following',
       method: 'GET',
       params: cleanQuery({ cursor: params?.cursor, limit: params?.limit }),
-    })
-  },
-
-  async listCategoryHot(categoryId: string, limit = 10): Promise<PageData<WallpaperSummary>> {
-    return requestData<PageData<WallpaperSummary>>({
-      url: '/api/v1/feed/hot',
-      method: 'GET',
-      params: cleanQuery({ category_id: categoryId, limit }),
     })
   },
 

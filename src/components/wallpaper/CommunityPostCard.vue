@@ -32,7 +32,7 @@ import { useAuthStore } from '@/stores/auth'
 import { useFeedStore } from '@/stores/feed'
 import { useToastStore } from '@/stores/toast'
 import type { WallpaperSummary } from '@/types/api'
-import { formatCount, formatHotScore, formatRelativeTime } from '@/utils/format'
+import { clampPostAspectRatio, formatCount, formatHotScore, formatRelativeTime } from '@/utils/format'
 
 const props = defineProps<{
   item: WallpaperSummary
@@ -79,7 +79,6 @@ const postImages = computed(() => {
       width: props.item.width,
       height: props.item.height,
       orientation: props.item.orientation,
-      is_4k: props.item.is_4k,
       size_bytes: 0,
       mime: 'image/webp',
     },
@@ -107,14 +106,29 @@ const hotScoreText = computed(() => {
   return ''
 })
 
-/** 根据画幅比例给出克制的图片框尺寸，竖图不撑爆首屏 */
-const mediaFrameClass = computed(() => {
-  const isPortrait = props.item.orientation === 2 || props.item.height > props.item.width * 1.15
-  if (isPortrait) return 'max-w-[260px] sm:max-w-[300px]'
-  const isSquare = props.item.orientation === 3 || Math.abs(props.item.width - props.item.height) < 120
-  if (isSquare) return 'max-w-[360px]'
-  return 'max-w-[540px]'
+/** 单图展示比例钳制（w/h ∈ [0.6, 2.2]）与异形图角标，防止超长/超宽图撑爆信息流 */
+const singleMediaLayout = computed(() => {
+  const first = postImages.value[0]
+  const w = first?.width || props.item.width
+  const h = first?.height || props.item.height
+  const clamped = clampPostAspectRatio(w, h)
+  const isPortrait = clamped.ratio < 0.95
+  const isSquare = clamped.ratio >= 0.95 && clamped.ratio <= 1.05
+  const widthClass = isPortrait
+    ? 'w-full max-w-[300px]'
+    : isSquare
+      ? 'w-full max-w-[380px]'
+      : 'w-full max-w-[540px]'
+  const focusClass = (first?.orientation ?? props.item.orientation) === 2 ? 'object-[50%_20%]' : 'object-center'
+  return {
+    widthClass,
+    focusClass,
+    badge: clamped.badge,
+    style: { aspectRatio: `${clamped.ratio}` },
+  }
 })
+
+const postTags = computed(() => (props.item.tags ?? []).slice(0, 6))
 
 async function handleToggleFollow(): Promise<void> {
   if (followLock.value || isOwner.value) return
@@ -355,18 +369,6 @@ onUnmounted(() => {
               <span class="text-xs text-ink-subtle shrink-0">
                 · {{ formatRelativeTime(item.created_at) }}
               </span>
-              <RouterLink
-                :to="{ path: '/', query: { category_id: item.category.id } }"
-                class="inline-flex items-center gap-1 rounded-full border border-white/[0.09] bg-white/[0.05] px-2.5 py-0.5 text-[11px] font-medium text-ink-muted hover:text-ink hover:border-white/20 transition-colors"
-              >
-                <img
-                  v-if="item.category.icon_url"
-                  :src="item.category.icon_url"
-                  alt=""
-                  class="h-3.5 w-3.5 rounded-full object-cover"
-                />
-                <span>{{ item.category.name }}</span>
-              </RouterLink>
             </div>
             <!-- 帖子描述（替代原签名位置，有描述时展示） -->
             <p
@@ -442,7 +444,7 @@ onUnmounted(() => {
         </div>
       </header>
 
-      <!-- 3. 帖子标题与壁纸规格轻标记 -->
+      <!-- 3. 帖子标题与多图轻标记 -->
       <div class="flex items-center gap-2 flex-wrap">
         <RouterLink
           :to="`/wallpapers/${item.id}`"
@@ -451,12 +453,6 @@ onUnmounted(() => {
           {{ item.title }}
         </RouterLink>
         <span
-          v-if="item.is_4k"
-          class="inline-flex h-5 items-center rounded border border-white/[0.12] bg-white/[0.05] px-1.5 text-[11px] font-semibold tracking-wider text-ink-muted"
-        >
-          4K
-        </span>
-        <span
           v-if="postImages.length > 1"
           class="inline-flex h-5 items-center rounded border border-white/[0.08] bg-white/[0.03] px-1.5 text-[11px] tabular-nums text-ink-subtle"
         >
@@ -464,22 +460,24 @@ onUnmounted(() => {
         </span>
       </div>
 
-      <!-- 4. 壁纸主体展示框（单图大展台 / 2或4张双列 / 3或5-9张多列宫格，点击或键盘回车打开灯箱） -->
+      <!-- 4. 图片主体展示框（单图比例钳制展台 / 2或4张双列 / 3或5-9张多列宫格，点击打开灯箱看 100% 原比例） -->
       <div>
         <!-- 单图模式 -->
         <button
           v-if="postImages.length === 1"
           type="button"
-          :aria-label="`全屏预览壁纸：${item.title}`"
-          class="group relative block text-left overflow-hidden rounded-xl border border-white/[0.08] skeleton-shimmer cursor-zoom-in"
-          :class="mediaFrameClass"
+          :aria-label="`全屏预览作品：${item.title}`"
+          class="group relative block text-left overflow-hidden rounded-xl border border-white/[0.08] skeleton-shimmer cursor-zoom-in max-h-[520px]"
+          :class="singleMediaLayout.widthClass"
+          :style="singleMediaLayout.style"
           @click="emit('preview', item, 0)"
         >
           <img
             :src="postImages[0]!.thumb_url"
             :alt="item.title"
             loading="lazy"
-            class="block w-full max-h-[460px] object-cover transition-transform duration-300 group-hover:scale-[1.015]"
+            class="block h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.015]"
+            :class="singleMediaLayout.focusClass"
           />
 
           <!-- 左上角分辨率轻角标（仅悬浮可见） -->
@@ -492,6 +490,14 @@ onUnmounted(() => {
               {{ resolutionText }}
             </span>
           </div>
+
+          <!-- 异形图轻角标（长图 / 超宽图，提示点开看完整原图） -->
+          <span
+            v-if="singleMediaLayout.badge"
+            class="pointer-events-none absolute bottom-2.5 left-2.5 inline-flex h-5 items-center rounded bg-black/75 border border-white/15 px-1.5 text-[11px] font-medium text-white/90"
+          >
+            {{ singleMediaLayout.badge }}
+          </span>
 
           <!-- 右下角放大提示 -->
           <span
@@ -516,9 +522,22 @@ onUnmounted(() => {
               :alt="`${item.title} - ${idx + 1}`"
               loading="lazy"
               class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+              :class="img.orientation === 2 ? 'object-[50%_20%]' : 'object-center'"
             />
           </button>
         </div>
+      </div>
+
+      <!-- 4.5 标签条（Pixiv 风格点击即筛选） -->
+      <div v-if="postTags.length > 0" class="flex flex-wrap items-center gap-1.5">
+        <RouterLink
+          v-for="tag in postTags"
+          :key="tag.id"
+          :to="{ path: '/', query: { tag_id: tag.id } }"
+          class="inline-flex items-center rounded-md border border-white/[0.08] bg-white/[0.03] px-2 py-0.5 text-[11px] font-medium text-ink-muted hover:text-ink hover:border-white/20 hover:bg-white/[0.07] transition-colors"
+        >
+          #{{ tag.name }}
+        </RouterLink>
       </div>
 
       <!-- 5. 底部工具栏：评论区与移动端赞/藏（左）+ 下载与更多（右） -->

@@ -81,28 +81,50 @@ export function formatMimeLabel(mime: AllowedImageMime): string {
 
 export function computeOrientation(width: number, height: number): WallpaperOrientation {
   const ratio = width / Math.max(1, height)
-  if (ratio > 1.08) return 1
-  if (ratio < 0.92) return 2
+  if (ratio > 1.05) return 1
+  if (ratio < 0.95) return 2
   return 3
 }
 
-export function computeIs4K(width: number, height: number): boolean {
-  const longEdge = Math.max(width, height)
-  const shortEdge = Math.min(width, height)
-  return longEdge >= 3840 && shortEdge >= 2160
+/** 信息流单图展示比例钳制：w/h 限制在 [0.6, 2.2]，防止超长/超宽图破坏排版 */
+export function clampPostAspectRatio(width: number, height: number): {
+  ratio: number
+  badge: '' | '长图' | '超宽图'
+} {
+  const w = Math.max(1, width)
+  const h = Math.max(1, height)
+  const raw = w / h
+  const ratio = Math.min(2.2, Math.max(0.6, raw))
+  let badge: '' | '长图' | '超宽图' = ''
+  if (h / w > 1.8) {
+    badge = '长图'
+  } else if (raw > 2.4) {
+    badge = '超宽图'
+  }
+  return { ratio, badge }
+}
+
+/** 瀑布流网格高度比钳制：h/w 限制在 [0.45, 1.85]，兼顾零 CLS 与多列均衡 */
+export function clampWaterfallHeightRatio(width: number, height: number): number {
+  const w = Math.max(1, width)
+  const h = Math.max(1, height)
+  return Math.min(1.85, Math.max(0.45, h / w))
 }
 
 export interface LocalImageInspection {
   width: number
   height: number
   orientation: WallpaperOrientation
-  is4k: boolean
   aspectRatio: number
   errors: string[]
 }
 
+const IMAGE_MIN_EDGE = 100
+const IMAGE_MAX_EDGE = 16384
+const IMAGE_MAX_PIXELS = 100_000_000
+
 /**
- * 浏览器端图片预检（与后端 M2 校验门槛完全对齐）
+ * 浏览器端图片预检（与后端安全底线校验完全对齐）
  * 注意：内部创建与释放临时 ObjectURL，避免内存泄漏
  */
 export function inspectLocalImage(
@@ -127,16 +149,15 @@ export function inspectLocalImage(
       const height = img.naturalHeight
       URL.revokeObjectURL(objectUrl)
 
-      const longEdge = Math.max(width, height)
-      const shortEdge = Math.min(width, height)
-      const ratio = longEdge / Math.max(1, shortEdge)
-
       if (scene === 'wallpaper') {
-        if (longEdge < 1280 || shortEdge < 480) {
-          errors.push(`分辨率未达高清画廊门槛（需长边 ≥ 1280px 且短边 ≥ 480px，当前 ${width}×${height}）`)
-        }
-        if (ratio > 4) {
-          errors.push('图片宽高比过大（需 ≤ 4:1）')
+        if (
+          width < IMAGE_MIN_EDGE ||
+          height < IMAGE_MIN_EDGE ||
+          width > IMAGE_MAX_EDGE ||
+          height > IMAGE_MAX_EDGE ||
+          width * height > IMAGE_MAX_PIXELS
+        ) {
+          errors.push(`图片分辨率需在 100×100 至 16384×16384 且总像素不超过 1 亿（当前 ${width}×${height}）`)
         }
       } else {
         if (width < 100 || height < 100 || width > 4096 || height > 4096) {
@@ -148,7 +169,6 @@ export function inspectLocalImage(
         width,
         height,
         orientation: computeOrientation(width, height),
-        is4k: computeIs4K(width, height),
         aspectRatio: Number((width / Math.max(1, height)).toFixed(2)),
         errors,
       })
@@ -161,7 +181,6 @@ export function inspectLocalImage(
         width: 0,
         height: 0,
         orientation: 1,
-        is4k: false,
         aspectRatio: 1,
         errors,
       })
