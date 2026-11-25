@@ -92,6 +92,15 @@ const currentMime = computed<AllowedImageMime>(() => {
 const resolutionText = computed(() =>
   currentImage.value ? `${currentImage.value.width} × ${currentImage.value.height}` : '',
 )
+const stageBoxStyle = computed(() => {
+  const img = currentImage.value
+  if (!img || !img.width || !img.height) return undefined
+  const ratio = img.width / img.height
+  return {
+    aspectRatio: `${img.width} / ${img.height}`,
+    width: `min(100%, ${img.width}px, calc(78vh * ${ratio.toFixed(6)}))`,
+  }
+})
 const orientationLabel = computed(() => {
   if (currentImage.value && currentImage.value.width > 0 && currentImage.value.height > 0) {
     return formatOrientation(computeOrientation(currentImage.value.width, currentImage.value.height))
@@ -366,8 +375,7 @@ onMounted(() => void loadDetail())
           <!-- 原图展台（100% 原比例，点击放大 1:1 灯箱） -->
           <div class="rounded-2xl border border-line bg-white overflow-hidden">
             <div
-              class="group relative flex items-center justify-center p-3 sm:p-5 min-h-[300px]"
-              :class="rawLoaded || rawError ? 'bg-[#FAFAFA]' : 'skeleton-shimmer'"
+              class="group relative flex items-center justify-center p-3 sm:p-5 min-h-[300px] bg-[#FAFAFA]"
             >
               <div
                 v-if="rawError"
@@ -389,27 +397,30 @@ onMounted(() => void loadDetail())
                   <span>重新加载</span>
                 </button>
               </div>
-              <template v-else>
+              <div
+                v-else-if="currentImage"
+                class="relative overflow-hidden rounded-lg bg-surface shadow-xs cursor-zoom-in"
+                :style="stageBoxStyle"
+                @click="lightboxOpen = true"
+              >
+                <!-- 底层预览图与原图共享精确宽高比，原图就绪后无缝覆盖，彻底消除卸载露底与尺寸跳动 -->
                 <img
-                  v-if="!rawLoaded && currentImage?.thumb_url"
+                  v-if="currentImage.thumb_url"
                   :src="currentImage.thumb_url"
                   :alt="wallpaper.title"
-                  class="max-h-[78vh] w-auto max-w-full rounded-lg object-contain cursor-zoom-in shadow-xs"
-                  @click="lightboxOpen = true"
+                  class="absolute inset-0 h-full w-full object-contain"
                 />
                 <img
-                  v-if="currentImage"
                   ref="rawImgRef"
                   :key="`${currentImage.raw_url}-${rawRetryKey}`"
                   :src="currentImage.raw_url"
                   :alt="wallpaper.title"
-                  class="max-h-[78vh] w-auto max-w-full rounded-lg object-contain cursor-zoom-in transition-opacity duration-300 shadow-xs"
-                  :class="rawLoaded ? 'opacity-100' : 'opacity-0 absolute pointer-events-none'"
+                  class="absolute inset-0 h-full w-full object-contain transition-opacity duration-200"
+                  :class="rawLoaded ? 'opacity-100' : 'opacity-0'"
                   @load="rawLoaded = true"
                   @error="rawError = true"
-                  @click="lightboxOpen = true"
                 />
-              </template>
+              </div>
 
               <div class="pointer-events-none absolute top-3.5 left-3.5 flex items-center gap-1.5">
                 <span
