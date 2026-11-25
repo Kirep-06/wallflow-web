@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ChevronRight, Flame, Hash, Sparkles, X } from 'lucide-vue-next'
+import { ChevronLeft, ChevronRight, Flame, Hash, Sparkles, X } from 'lucide-vue-next'
 import { ApiError, ErrorCode, getFriendlyErrorMessage } from '@/api/errors'
 import EmptyState from '@/components/common/EmptyState.vue'
 import PixivArtworkCard from '@/components/wallpaper/PixivArtworkCard.vue'
@@ -29,16 +29,23 @@ const loadError = ref('')
 const activeTagId = ref('')
 const searchQuery = ref('')
 const tagSort = ref<'latest' | 'hot'>('latest')
+const orientationFilter = ref<0 | 1 | 2>(0)
 const selectedTagCache = ref<TagItem | null>(null)
 const hotShelfLoading = ref(false)
+const tagStripRef = ref<HTMLElement | null>(null)
+const hotShelfRef = ref<HTMLElement | null>(null)
 
-/** Pixiv 风格浅粉彩标签胶囊色板 */
+function scrollHorizontal(el: HTMLElement | null, delta: number): void {
+  el?.scrollBy({ left: delta, behavior: 'smooth' })
+}
+
+/** Pixiv 风格浅粉彩标签胶囊色板（文字均满足 WCAG AA ≥ 4.5:1） */
 const TAG_PILL_STYLES = [
-  'bg-[#EAF5FF] text-[#0073C7] hover:bg-[#D8EEFF]',
-  'bg-[#FFF0F3] text-[#C8284B] hover:bg-[#FFE0E8]',
-  'bg-[#ECFDF5] text-[#0D7A52] hover:bg-[#D7F7E8]',
-  'bg-[#F4F0FF] text-[#6039B8] hover:bg-[#E9E0FF]',
-  'bg-[#FFF6E6] text-[#A85F00] hover:bg-[#FFEBCC]',
+  'bg-[#EAF5FF] text-[#0065B3] hover:bg-[#D8EEFF]',
+  'bg-[#FFF0F3] text-[#BD2044] hover:bg-[#FFE0E8]',
+  'bg-[#ECFDF5] text-[#0B6E49] hover:bg-[#D7F7E8]',
+  'bg-[#F4F0FF] text-[#5B35B0] hover:bg-[#E9E0FF]',
+  'bg-[#FFF6E6] text-[#9A5500] hover:bg-[#FFEBCC]',
   'bg-[#F1F5F9] text-[#334155] hover:bg-[#E2E8F0]',
 ]
 
@@ -63,9 +70,13 @@ const isHomeOverview = computed(() => !activeTagId.value && !searchQuery.value)
 const hotTopTen = computed(() => feedStore.hotItems.slice(0, 10))
 
 const displayItems = computed(() => {
+  let list = items.value
+  if (orientationFilter.value !== 0) {
+    list = list.filter((item) => item.orientation === orientationFilter.value)
+  }
   const q = searchQuery.value.trim().toLowerCase()
-  if (!q) return items.value
-  return items.value.filter((item) => {
+  if (!q) return list
+  return list.filter((item) => {
     const tagText = (item.tags ?? []).map((t) => t.name).join(' ')
     const hay = `${item.title} ${item.description ?? ''} ${item.author.nickname} ${tagText}`.toLowerCase()
     return hay.includes(q)
@@ -208,38 +219,69 @@ onMounted(async () => {
 
 <template>
   <section class="pb-8">
-    <!-- 1. Pixiv 标志性顶部横向彩色标签条 -->
+    <!-- 1. Pixiv 标志性顶部横向彩色标签条（带渐隐与桌面端顺滑滚动按钮） -->
     <div class="border-b border-line bg-white">
       <div class="gallery-container py-3">
-        <div class="flex items-center gap-2 overflow-x-auto no-scrollbar">
+        <div class="relative flex items-center">
           <button
             type="button"
-            class="shrink-0 h-9 rounded-lg px-4 text-xs font-bold transition-colors cursor-pointer"
-            :class="
-              !activeTagId && !searchQuery
-                ? 'bg-accent text-white shadow-xs'
-                : 'bg-surface text-ink-muted hover:bg-surface-hover hover:text-ink'
-            "
-            @click="selectTag(null)"
+            aria-label="向左滚动标签"
+            class="hidden lg:inline-flex mr-1.5 h-8 w-8 shrink-0 items-center justify-center rounded-full border border-line bg-white text-ink-muted hover:bg-surface hover:text-ink transition-colors cursor-pointer"
+            @click="scrollHorizontal(tagStripRef, -320)"
           >
-            全部作品
+            <ChevronLeft class="h-4 w-4" />
           </button>
 
+          <div class="relative min-w-0 flex-1">
+            <div
+              ref="tagStripRef"
+              class="flex items-center gap-2 overflow-x-auto no-scrollbar pr-8"
+            >
+              <button
+                type="button"
+                class="shrink-0 h-9 rounded-lg px-4 text-xs font-bold transition-colors cursor-pointer"
+                :class="
+                  !activeTagId && !searchQuery
+                    ? 'bg-accent text-white shadow-xs'
+                    : 'bg-surface text-ink-muted hover:bg-surface-hover hover:text-ink'
+                "
+                @click="selectTag(null)"
+              >
+                全部作品
+              </button>
+
+              <button
+                v-for="(tag, idx) in feedStore.hotTags"
+                :key="tag.id"
+                type="button"
+                class="shrink-0 h-9 rounded-lg px-3.5 text-xs font-bold transition-colors cursor-pointer inline-flex items-center gap-1"
+                :class="tagPillClass(idx, activeTagId === tag.id)"
+                @click="selectTag(tag)"
+              >
+                <span>#{{ tag.name }}</span>
+              </button>
+            </div>
+            <div
+              aria-hidden="true"
+              class="pointer-events-none absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-white to-transparent"
+            />
+          </div>
+
           <button
-            v-for="(tag, idx) in feedStore.hotTags"
-            :key="tag.id"
             type="button"
-            class="shrink-0 h-9 rounded-lg px-3.5 text-xs font-bold transition-colors cursor-pointer inline-flex items-center gap-1"
-            :class="tagPillClass(idx, activeTagId === tag.id)"
-            @click="selectTag(tag)"
+            aria-label="向右滚动标签"
+            class="hidden lg:inline-flex ml-1.5 h-8 w-8 shrink-0 items-center justify-center rounded-full border border-line bg-white text-ink-muted hover:bg-surface hover:text-ink transition-colors cursor-pointer"
+            @click="scrollHorizontal(tagStripRef, 320)"
           >
-            <span>#{{ tag.name }}</span>
+            <ChevronRight class="h-4 w-4" />
           </button>
         </div>
       </div>
     </div>
 
     <div class="gallery-container pt-6 space-y-10">
+      <h1 v-if="isHomeOverview" class="sr-only">柔风画廊 · 发现精选插画与高清壁纸</h1>
+
       <!-- 2. 首页概览态：Pixiv 风格「排行榜」横向精选横排 -->
       <section v-if="isHomeOverview && (hotShelfLoading || hotTopTen.length > 0)" class="space-y-4">
         <div class="flex items-center justify-between gap-4">
@@ -247,38 +289,65 @@ onMounted(async () => {
             <Flame class="h-5 w-5 text-amber-500" />
             <h2 class="text-lg font-extrabold tracking-tight text-ink">排行榜 · 近期热门</h2>
           </div>
-          <RouterLink
-            to="/hot"
-            class="inline-flex items-center gap-0.5 text-xs font-bold text-ink-muted hover:text-accent transition-colors"
-          >
-            <span>查看完整榜单</span>
-            <ChevronRight class="h-4 w-4" />
-          </RouterLink>
+          <div class="flex items-center gap-1.5">
+            <button
+              type="button"
+              aria-label="向左滚动热门榜单"
+              class="hidden lg:inline-flex h-8 w-8 items-center justify-center rounded-full border border-line bg-white text-ink-muted hover:bg-surface hover:text-ink transition-colors cursor-pointer"
+              @click="scrollHorizontal(hotShelfRef, -440)"
+            >
+              <ChevronLeft class="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              aria-label="向右滚动热门榜单"
+              class="hidden lg:inline-flex h-8 w-8 items-center justify-center rounded-full border border-line bg-white text-ink-muted hover:bg-surface hover:text-ink transition-colors cursor-pointer"
+              @click="scrollHorizontal(hotShelfRef, 440)"
+            >
+              <ChevronRight class="h-4 w-4" />
+            </button>
+            <RouterLink
+              to="/hot"
+              class="inline-flex min-h-10 items-center gap-0.5 rounded-full px-2.5 text-xs font-bold text-ink-muted hover:bg-surface hover:text-accent transition-colors"
+            >
+              <span>查看完整榜单</span>
+              <ChevronRight class="h-4 w-4" />
+            </RouterLink>
+          </div>
         </div>
 
         <div
           v-if="hotShelfLoading && hotTopTen.length === 0"
-          class="flex gap-5 overflow-x-auto no-scrollbar pb-2"
+          class="flex gap-4 sm:gap-5 overflow-x-auto no-scrollbar pb-2"
         >
-          <div v-for="n in 6" :key="n" class="w-[184px] shrink-0 space-y-2">
+          <div v-for="n in 6" :key="n" class="w-[156px] sm:w-[192px] shrink-0 space-y-2">
             <div class="aspect-square w-full rounded-lg skeleton-shimmer" />
             <div class="h-4 w-4/5 rounded skeleton-shimmer" />
             <div class="h-3 w-1/2 rounded skeleton-shimmer" />
           </div>
         </div>
 
-        <div v-else class="flex gap-5 overflow-x-auto no-scrollbar pb-2">
+        <div v-else class="relative">
           <div
-            v-for="(item, idx) in hotTopTen"
-            :key="item.id"
-            class="w-[172px] sm:w-[192px] shrink-0"
+            ref="hotShelfRef"
+            class="flex gap-4 sm:gap-5 overflow-x-auto no-scrollbar pb-2 pr-6"
           >
-            <PixivArtworkCard
-              :item="item"
-              :rank="idx + 1"
-              @update="handleUpdateItem"
-            />
+            <div
+              v-for="(item, idx) in hotTopTen"
+              :key="item.id"
+              class="w-[156px] sm:w-[192px] shrink-0"
+            >
+              <PixivArtworkCard
+                :item="item"
+                :rank="idx + 1"
+                @update="handleUpdateItem"
+              />
+            </div>
           </div>
+          <div
+            aria-hidden="true"
+            class="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-white to-transparent"
+          />
         </div>
       </section>
 
@@ -341,12 +410,18 @@ onMounted(async () => {
         v-else-if="searchQuery"
         class="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4"
       >
-        <h1 class="text-xl font-extrabold tracking-tight text-ink">
-          搜索 “{{ searchQuery }}” 的结果
-        </h1>
+        <div class="space-y-1">
+          <h1 class="text-xl font-extrabold tracking-tight text-ink">
+            搜索 “{{ searchQuery }}” 的结果
+          </h1>
+          <p class="text-xs text-ink-subtle tabular-nums">
+            已在当前加载的 {{ items.length }} 件作品中匹配到 {{ displayItems.length }} 件
+            <span v-if="hasMore">，可点击下方继续加载更多作品以扩大匹配范围</span>
+          </p>
+        </div>
         <button
           type="button"
-          class="inline-flex h-8 items-center gap-1 rounded-full bg-surface px-3.5 text-xs font-bold text-ink-muted hover:text-ink transition-colors cursor-pointer"
+          class="inline-flex h-9 items-center gap-1 rounded-full bg-surface px-3.5 text-xs font-bold text-ink-muted hover:text-ink transition-colors cursor-pointer"
           @click="clearSearch"
         >
           <X class="h-3.5 w-3.5" />
@@ -356,12 +431,35 @@ onMounted(async () => {
 
       <!-- 5. 主作品网格区 -->
       <section class="space-y-4">
-        <div v-if="isHomeOverview" class="flex items-center justify-between gap-4">
+        <div v-if="isHomeOverview" class="flex flex-wrap items-center justify-between gap-3">
           <div class="flex items-center gap-2">
             <Sparkles class="h-5 w-5 text-accent" />
-            <h1 class="text-lg font-extrabold tracking-tight text-ink">最新作品</h1>
+            <h2 class="text-lg font-extrabold tracking-tight text-ink">最新作品</h2>
           </div>
-          <span class="text-xs text-ink-subtle">按发布时间倒序 · 原图无损展示</span>
+
+          <div class="flex items-center gap-3">
+            <div class="inline-flex rounded-full bg-surface p-0.5" role="group" aria-label="按画幅筛选">
+              <button
+                v-for="opt in [
+                  { value: 0 as const, label: '全部画幅' },
+                  { value: 1 as const, label: '横屏' },
+                  { value: 2 as const, label: '竖屏' },
+                ]"
+                :key="opt.value"
+                type="button"
+                class="h-8 rounded-full px-3 text-xs font-bold transition-colors cursor-pointer"
+                :class="
+                  orientationFilter === opt.value
+                    ? 'bg-white text-ink shadow-xs'
+                    : 'text-ink-muted hover:text-ink'
+                "
+                @click="orientationFilter = opt.value"
+              >
+                {{ opt.label }}
+              </button>
+            </div>
+            <span class="hidden md:inline text-xs text-ink-subtle">按发布时间倒序 · 原图无损展示</span>
+          </div>
         </div>
 
         <EmptyState
@@ -405,7 +503,7 @@ onMounted(async () => {
           :items="displayItems"
           :loading="loading"
           :loading-more="loadingMore"
-          :has-more="hasMore && !searchQuery"
+          :has-more="hasMore"
           :show-rank="Boolean(activeTag && tagSort === 'hot')"
           :end-text="activeTag ? '已展示该标签下的全部作品' : '已展示全部最新作品'"
           @load-more="handleLoadMore"

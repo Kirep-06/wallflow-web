@@ -34,6 +34,15 @@ const redirectTarget = computed(() => {
   return typeof raw === 'string' && raw.startsWith('/') ? raw : '/'
 })
 
+const redirectNotice = computed(() => {
+  const target = redirectTarget.value
+  if (target === '/' || !route.query.redirect) return ''
+  if (target.startsWith('/upload')) return '请先登录后继续投稿作品'
+  if (target.startsWith('/settings')) return '请先登录后修改账号设置'
+  if (target.startsWith('/me/library')) return '请先登录后查看你的收藏与赞过'
+  return '请先登录后继续访问目标页面'
+})
+
 function fillDemoCredentials(): void {
   username.value = 'kirep_06'
   password.value = 'DemoPass123'
@@ -104,6 +113,13 @@ async function handleSubmit(): Promise<void> {
           </p>
         </div>
 
+        <div
+          v-if="redirectNotice"
+          class="mb-5 rounded-xl border border-[#CBE4F8] bg-[#EEF7FF] px-3.5 py-2.5 text-xs font-medium text-[#0B4F82]"
+        >
+          {{ redirectNotice }}
+        </div>
+
         <form class="space-y-4" @submit.prevent="handleSubmit">
           <div>
             <label for="login-username" class="block text-sm font-bold text-ink mb-1.5">
@@ -167,15 +183,15 @@ async function handleSubmit(): Promise<void> {
         <!-- 演示模式便捷填充 -->
         <div
           v-if="USE_MOCK"
-          class="mt-6 rounded-lg border border-white/[0.07] bg-canvas px-3.5 py-3 flex flex-wrap items-center justify-between gap-2 text-xs"
+          class="mt-6 rounded-xl border border-line bg-surface px-3.5 py-3 flex flex-wrap items-center justify-between gap-2 text-xs"
         >
           <div class="text-ink-muted">
-            演示账号：<code class="text-ink">kirep_06</code> /
-            <code class="text-ink">DemoPass123</code>
+            演示账号：<code class="font-semibold text-ink">kirep_06</code> /
+            <code class="font-semibold text-ink">DemoPass123</code>
           </div>
           <button
             type="button"
-            class="rounded-md border border-white/[0.1] bg-white/[0.05] px-2.5 py-1 text-ink hover:bg-white/[0.1] transition-colors cursor-pointer"
+            class="rounded-lg border border-line bg-white px-3 py-1.5 font-semibold text-ink hover:bg-surface-hover transition-colors cursor-pointer"
             @click="fillDemoCredentials"
           >
             一键填入

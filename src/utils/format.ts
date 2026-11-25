@@ -81,8 +81,8 @@ export function formatMimeLabel(mime: AllowedImageMime): string {
 
 export function computeOrientation(width: number, height: number): WallpaperOrientation {
   const ratio = width / Math.max(1, height)
-  if (ratio > 1.05) return 1
-  if (ratio < 0.95) return 2
+  if (ratio > 1.08) return 1
+  if (ratio < 0.92) return 2
   return 3
 }
 

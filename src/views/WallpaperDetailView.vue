@@ -7,7 +7,9 @@ import {
   Calendar,
   Download,
   Heart,
+  ImageOff,
   Maximize2,
+  RotateCw,
   Trash2,
 } from 'lucide-vue-next'
 import { ApiError, ErrorCode, getFriendlyErrorMessage } from '@/api/errors'
@@ -25,6 +27,7 @@ import { useFeedStore } from '@/stores/feed'
 import { useToastStore } from '@/stores/toast'
 import type { AllowedImageMime, FollowActionResult, PublicUserProfile, WallpaperDetail } from '@/types/api'
 import {
+  computeOrientation,
   formatBytes,
   formatCount,
   formatFullDate,
@@ -46,6 +49,9 @@ const notFound = ref(false)
 const likeLock = ref(false)
 const favLock = ref(false)
 const rawLoaded = ref(false)
+const rawError = ref(false)
+const rawRetryKey = ref(0)
+const failedThumbs = ref<Record<number, boolean>>({})
 const activeImageIndex = ref(0)
 const lightboxOpen = ref(false)
 const deleteDialogOpen = ref(false)
@@ -85,10 +91,23 @@ const currentMime = computed<AllowedImageMime>(() => {
 const resolutionText = computed(() =>
   currentImage.value ? `${currentImage.value.width} × ${currentImage.value.height}` : '',
 )
+const orientationLabel = computed(() => {
+  if (currentImage.value && currentImage.value.width > 0 && currentImage.value.height > 0) {
+    return formatOrientation(computeOrientation(currentImage.value.width, currentImage.value.height))
+  }
+  return wallpaper.value ? formatOrientation(wallpaper.value.orientation) : ''
+})
+
+function retryRawImage(): void {
+  rawError.value = false
+  rawLoaded.value = false
+  rawRetryKey.value += 1
+}
 
 function selectDetailImage(idx: number): void {
   if (idx === activeImageIndex.value) return
   rawLoaded.value = false
+  rawError.value = false
   activeImageIndex.value = idx
 }
 
@@ -96,6 +115,7 @@ function stepDetailImage(delta: number): void {
   const len = detailImages.value.length
   if (len <= 1) return
   rawLoaded.value = false
+  rawError.value = false
   activeImageIndex.value = (activeImageIndex.value + delta + len) % len
 }
 
@@ -104,6 +124,8 @@ async function loadDetail(): Promise<void> {
   loading.value = true
   notFound.value = false
   rawLoaded.value = false
+  rawError.value = false
+  failedThumbs.value = {}
   activeImageIndex.value = 0
   try {
     const detail = await wallpaperService.getWallpaperDetail(wallpaperId.value)
@@ -317,54 +339,79 @@ onMounted(() => void loadDetail())
         </template>
       </EmptyState>
 
-      <!-- Pixiv 经典双栏详情主体 -->
+      <!-- Pixiv 经典双栏详情主体（移动端顺序：展台与信息 -> 画师与下载 -> 评论区） -->
       <div
         v-else
-        class="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-[minmax(0,1fr)_360px] gap-6 items-start"
+        class="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-[minmax(0,1fr)_360px] gap-5 lg:gap-6 items-start"
       >
-        <!-- 左侧：白色展台卡片 + 作品信息 + 评论区 -->
-        <div class="space-y-5 min-w-0">
+        <!-- 展台卡片与作品信息 -->
+        <div class="min-w-0 lg:col-start-1 lg:row-start-1">
           <!-- 原图展台（100% 原比例，点击放大 1:1 灯箱） -->
           <div class="rounded-2xl border border-line bg-white overflow-hidden">
             <div
               class="group relative flex items-center justify-center p-3 sm:p-5 min-h-[300px]"
-              :class="rawLoaded ? 'bg-[#FAFAFA]' : 'skeleton-shimmer'"
+              :class="rawLoaded || rawError ? 'bg-[#FAFAFA]' : 'skeleton-shimmer'"
             >
-              <img
-                v-if="!rawLoaded && currentImage?.thumb_url"
-                :src="currentImage.thumb_url"
-                alt=""
-                aria-hidden="true"
-                class="max-h-[78vh] w-auto max-w-full rounded-lg object-contain blur-xs opacity-75"
-              />
-              <img
-                v-if="currentImage"
-                :src="currentImage.raw_url"
-                :alt="wallpaper.title"
-                class="max-h-[78vh] w-auto max-w-full rounded-lg object-contain cursor-zoom-in transition-opacity duration-300 shadow-xs"
-                :class="rawLoaded ? 'opacity-100' : 'opacity-0 absolute'"
-                @load="rawLoaded = true"
-                @click="lightboxOpen = true"
-              />
+              <div
+                v-if="rawError"
+                class="flex flex-col items-center justify-center gap-3 py-14 px-4 text-center"
+              >
+                <span class="flex h-12 w-12 items-center justify-center rounded-full bg-surface text-ink-subtle">
+                  <ImageOff class="h-5 w-5" />
+                </span>
+                <div class="space-y-1">
+                  <p class="text-sm font-bold text-ink">原图加载失败</p>
+                  <p class="text-xs text-ink-subtle">图片资源可能暂时不可用或网络波动</p>
+                </div>
+                <button
+                  type="button"
+                  class="inline-flex h-9 items-center gap-1.5 rounded-full border border-line bg-white px-4 text-xs font-bold text-ink hover:bg-surface transition-colors cursor-pointer"
+                  @click="retryRawImage"
+                >
+                  <RotateCw class="h-3.5 w-3.5" />
+                  <span>重新加载</span>
+                </button>
+              </div>
+              <template v-else>
+                <img
+                  v-if="!rawLoaded && currentImage?.thumb_url"
+                  :src="currentImage.thumb_url"
+                  alt=""
+                  aria-hidden="true"
+                  class="max-h-[78vh] w-auto max-w-full rounded-lg object-contain blur-xs opacity-75"
+                />
+                <img
+                  v-if="currentImage"
+                  :key="`${currentImage.raw_url}-${rawRetryKey}`"
+                  :src="currentImage.raw_url"
+                  :alt="wallpaper.title"
+                  class="max-h-[78vh] w-auto max-w-full rounded-lg object-contain cursor-zoom-in transition-opacity duration-300 shadow-xs"
+                  :class="rawLoaded ? 'opacity-100' : 'opacity-0 absolute'"
+                  @load="rawLoaded = true"
+                  @error="rawError = true"
+                  @click="lightboxOpen = true"
+                />
+              </template>
 
               <div class="pointer-events-none absolute top-3.5 left-3.5 flex items-center gap-1.5">
                 <span
                   v-if="detailImages.length > 1"
-                  class="inline-flex h-6 items-center rounded-full bg-black/65 px-2.5 text-[11px] font-bold tabular-nums text-white"
+                  class="inline-flex h-6 items-center rounded-full bg-black/70 px-2.5 text-[11px] font-bold tabular-nums text-white"
                 >
                   {{ activeImageIndex + 1 }} / {{ detailImages.length }}
                 </span>
                 <span
-                  class="inline-flex h-6 items-center rounded-full bg-black/60 px-2.5 text-[11px] font-medium tabular-nums text-white"
+                  class="inline-flex h-6 items-center rounded-full bg-black/65 px-2.5 text-[11px] font-medium tabular-nums text-white"
                 >
                   {{ resolutionText }}
                 </span>
               </div>
 
               <button
+                v-if="!rawError"
                 type="button"
                 title="全屏检视（支持 1:1 像素与拖拽）"
-                class="absolute bottom-3.5 right-3.5 inline-flex items-center gap-1.5 h-8 rounded-full bg-black/70 px-3.5 text-xs font-bold text-white opacity-90 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100 hover:bg-black transition-opacity cursor-pointer"
+                class="absolute bottom-3.5 right-3.5 inline-flex items-center gap-1.5 h-9 rounded-full bg-black/65 px-3.5 text-xs font-bold text-white backdrop-blur-xs hover:bg-black/85 transition-colors cursor-pointer"
                 @click="lightboxOpen = true"
               >
                 <Maximize2 class="h-3.5 w-3.5" />
@@ -381,15 +428,28 @@ onMounted(() => void loadDetail())
                 v-for="(img, idx) in detailImages"
                 :key="img.id || idx"
                 type="button"
-                class="relative h-16 w-16 shrink-0 overflow-hidden rounded-lg border-2 transition-all cursor-pointer"
+                :aria-label="`切换到第 ${idx + 1} 张`"
+                class="relative h-16 w-16 shrink-0 overflow-hidden rounded-lg border-2 bg-surface transition-all cursor-pointer"
                 :class="
                   idx === activeImageIndex
                     ? 'border-accent opacity-100'
-                    : 'border-transparent opacity-60 hover:opacity-100'
+                    : 'border-transparent opacity-70 hover:opacity-100'
                 "
                 @click="selectDetailImage(idx)"
               >
-                <img :src="img.thumb_url" :alt="`${wallpaper.title} - ${idx + 1}`" class="h-full w-full object-cover" />
+                <div
+                  v-if="failedThumbs[idx]"
+                  class="flex h-full w-full items-center justify-center text-ink-subtle"
+                >
+                  <ImageOff class="h-4 w-4" />
+                </div>
+                <img
+                  v-else
+                  :src="img.thumb_url"
+                  :alt="`${wallpaper.title} - ${idx + 1}`"
+                  class="h-full w-full object-cover"
+                  @error="failedThumbs[idx] = true"
+                />
               </button>
             </div>
 
@@ -438,7 +498,7 @@ onMounted(() => void loadDetail())
                     class="h-10 rounded-full border px-4 text-sm font-bold inline-flex items-center gap-1.5 transition-colors active:scale-95 cursor-pointer disabled:opacity-60"
                     :class="
                       wallpaper.is_favorited
-                        ? 'border-amber-200 bg-amber-50 text-amber-600'
+                        ? 'border-amber-200 bg-amber-50 text-amber-700'
                         : 'border-line bg-white text-ink-muted hover:bg-surface hover:text-ink'
                     "
                     @click="handleToggleFavorite"
@@ -465,27 +525,17 @@ onMounted(() => void loadDetail())
                   v-for="tag in wallpaper.tags"
                   :key="tag.id"
                   :to="{ path: '/', query: { tag_id: tag.id } }"
-                  class="rounded-lg bg-[#EAF5FF] px-3 py-1 text-xs font-bold text-[#0073C7] hover:bg-[#D8EEFF] transition-colors"
+                  class="inline-flex items-center min-h-8 rounded-lg bg-[#EAF5FF] px-3 py-1 text-xs font-bold text-[#0065B3] hover:bg-[#D8EEFF] transition-colors"
                 >
                   #{{ tag.name }}
                 </RouterLink>
               </div>
             </div>
           </div>
-
-          <!-- 评论区卡片 -->
-          <div class="rounded-2xl border border-line bg-white p-5 sm:p-6">
-            <CommentSection
-              :wallpaper-id="wallpaper.id"
-              :wallpaper-author-id="wallpaper.author.id"
-              :total-count="wallpaper.comment_count"
-              @count-delta="handleCommentDelta"
-            />
-          </div>
         </div>
 
-        <!-- 右侧：Pixiv 风格画师信息与原图下载栏 -->
-        <aside class="lg:sticky lg:top-20 rounded-2xl border border-line bg-white divide-y divide-line">
+        <!-- 画师信息与原图下载栏（移动端紧跟作品信息，桌面端固定右侧栏） -->
+        <aside class="lg:col-start-2 lg:row-start-1 lg:row-span-2 lg:sticky lg:top-20 rounded-2xl border border-line bg-white divide-y divide-line">
           <!-- 1. 画师资料 -->
           <div class="p-5 space-y-4">
             <div class="flex items-center justify-between gap-3">
@@ -533,7 +583,7 @@ onMounted(() => void loadDetail())
           <div class="p-5 space-y-4">
             <button
               type="button"
-              class="w-full h-10 rounded-full bg-accent text-white font-bold text-sm flex items-center justify-center gap-2 hover:bg-accent-hover active:scale-[0.99] transition-colors cursor-pointer"
+              class="w-full h-11 rounded-full bg-accent text-white font-bold text-sm flex items-center justify-center gap-2 hover:bg-accent-hover active:scale-[0.99] transition-colors cursor-pointer"
               @click="handleDownloadRaw"
             >
               <Download class="h-4 w-4" />
@@ -548,7 +598,7 @@ onMounted(() => void loadDetail())
               <div class="flex items-center justify-between py-2">
                 <dt class="text-ink-subtle">画幅与格式</dt>
                 <dd class="font-bold text-ink">
-                  {{ formatOrientation(currentImage?.orientation ?? wallpaper.orientation) }} · {{ formatMimeLabel(currentMime) }}
+                  {{ orientationLabel }} · {{ formatMimeLabel(currentMime) }}
                 </dd>
               </div>
               <div class="flex items-center justify-between py-2 last:pb-0">
@@ -558,6 +608,16 @@ onMounted(() => void loadDetail())
             </dl>
           </div>
         </aside>
+
+        <!-- 评论区卡片 -->
+        <div class="min-w-0 lg:col-start-1 lg:row-start-2 rounded-2xl border border-line bg-white p-5 sm:p-6">
+          <CommentSection
+            :wallpaper-id="wallpaper.id"
+            :wallpaper-author-id="wallpaper.author.id"
+            :total-count="wallpaper.comment_count"
+            @count-delta="handleCommentDelta"
+          />
+        </div>
       </div>
 
       <!-- 全屏灯箱预览 -->

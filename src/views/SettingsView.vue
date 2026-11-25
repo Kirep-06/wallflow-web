@@ -247,7 +247,7 @@ onUnmounted(() => revokeAvatarPreview())
               <label for="set-nickname" class="text-sm font-bold text-ink">
                 展示昵称 <span class="text-rose-500">*</span>
               </label>
-              <span class="text-xs tabular-nums text-ink-subtle">{{ nickname.trim().length }} / 32</span>
+              <span class="text-xs tabular-nums text-ink-subtle">{{ nickname.length }} / 32</span>
             </div>
             <input
               id="set-nickname"

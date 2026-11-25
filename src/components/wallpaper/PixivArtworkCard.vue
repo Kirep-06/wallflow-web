@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { Heart, Layers } from 'lucide-vue-next'
+import { Heart, ImageOff, Layers } from 'lucide-vue-next'
 import { getFriendlyErrorMessage } from '@/api/errors'
 import UserAvatar from '@/components/common/UserAvatar.vue'
 import { interactionService } from '@/services/interaction'
@@ -28,7 +28,28 @@ const feedStore = useFeedStore()
 const toast = useToastStore()
 
 const likeLock = ref(false)
+const imgRef = ref<HTMLImageElement | null>(null)
 const imgLoaded = ref(false)
+const imgError = ref(false)
+
+watch(
+  () => props.item.thumb_url,
+  () => {
+    imgLoaded.value = false
+    imgError.value = false
+  },
+)
+
+onMounted(() => {
+  const el = imgRef.value
+  if (el && el.complete) {
+    if (el.naturalWidth > 0) {
+      imgLoaded.value = true
+    } else {
+      imgError.value = true
+    }
+  }
+})
 
 const pageCount = computed(() => props.item.images?.length ?? 1)
 const shapeBadge = computed(() => clampPostAspectRatio(props.item.width, props.item.height).badge)
@@ -37,10 +58,10 @@ const coverFocusClass = computed(() =>
 )
 
 const rankBadgeClass = computed(() => {
-  if (props.rank === 1) return 'bg-[#F5B400] text-white'
-  if (props.rank === 2) return 'bg-[#9CA3AF] text-white'
-  if (props.rank === 3) return 'bg-[#CD7F32] text-white'
-  return 'bg-black/65 text-white'
+  if (props.rank === 1) return 'bg-[#F5B400] text-[#3D2800]'
+  if (props.rank === 2) return 'bg-[#E5E7EB] text-[#1F2937]'
+  if (props.rank === 3) return 'bg-[#A85513] text-white'
+  return 'bg-black/70 text-white'
 })
 
 async function handleToggleLike(): Promise<void> {
@@ -88,21 +109,31 @@ async function handleToggleLike(): Promise<void> {
   <article class="group flex flex-col min-w-0">
     <!-- Pixiv 经典 1:1 圆角方图缩略图（彻底免疫各种奇怪分辨率） -->
     <div class="relative aspect-square w-full overflow-hidden rounded-lg bg-surface">
-      <div v-if="!imgLoaded" class="absolute inset-0 skeleton-shimmer" />
+      <div v-if="!imgLoaded && !imgError" class="pointer-events-none absolute inset-0 skeleton-shimmer" />
 
       <RouterLink
         :to="`/wallpapers/${item.id}`"
         :aria-label="item.title"
         class="block h-full w-full"
       >
+        <div
+          v-if="imgError"
+          class="flex h-full w-full flex-col items-center justify-center gap-1.5 bg-surface px-3 text-center text-ink-subtle"
+        >
+          <ImageOff class="h-5 w-5" />
+          <span class="text-[11px] font-medium">图片暂无法加载</span>
+        </div>
         <img
+          v-else
+          ref="imgRef"
           :src="item.thumb_url"
           :alt="item.title"
           loading="lazy"
           decoding="async"
-          class="h-full w-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.03]"
-          :class="[coverFocusClass, imgLoaded ? 'opacity-100' : 'opacity-0']"
+          class="relative h-full w-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.03]"
+          :class="coverFocusClass"
           @load="imgLoaded = true"
+          @error="imgError = true"
         />
       </RouterLink>
 

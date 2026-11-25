@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { onBeforeRouteLeave, useRouter } from 'vue-router'
 import {
   AlertCircle,
   ArrowUpLeft,
@@ -50,8 +50,17 @@ const formError = ref('')
 const uploadStage = ref<'idle' | 'uploading' | 'publishing'>('idle')
 const currentUploadIndex = ref(0)
 const currentUploadPercent = ref(0)
+const submitted = ref(false)
 
 const isSubmitting = computed(() => uploadStage.value !== 'idle')
+const hasUnsavedDraft = computed(
+  () =>
+    !submitted.value &&
+    (draftImages.value.length > 0 ||
+      title.value.trim().length > 0 ||
+      description.value.trim().length > 0 ||
+      tags.value.length > 0),
+)
 const hasInvalidImages = computed(() =>
   draftImages.value.some((img) => img.inspection.errors.length > 0),
 )
@@ -78,7 +87,7 @@ const stageLabel = computed(() => {
     return `正在上传第 ${currentUploadIndex.value} / ${draftImages.value.length} 张（${currentUploadPercent.value}%）`
   }
   if (uploadStage.value === 'publishing') {
-    return '服务端核验图片并发布帖子中...'
+    return '服务端核验图片并发布作品中...'
   }
   return ''
 })
@@ -127,13 +136,13 @@ async function addFiles(fileList: FileList | File[]): Promise<void> {
 
   const available = remainingSlots.value
   if (available <= 0) {
-    toast.warning(`单条帖子最多上传 ${MAX_IMAGES} 张图片`)
+    toast.warning(`单次投稿最多上传 ${MAX_IMAGES} 张图片`)
     return
   }
 
   const picked = files.slice(0, available)
   if (files.length > available) {
-    toast.warning(`已选取前 ${available} 张，单帖上限 ${MAX_IMAGES} 张`)
+    toast.warning(`已选取前 ${available} 张，单次上限 ${MAX_IMAGES} 张`)
   }
 
   for (const file of picked) {
@@ -230,6 +239,7 @@ async function handleSubmit(): Promise<void> {
     feedStore.resetHotCache()
     void feedStore.refreshHotTags()
     void authStore.refreshProfile()
+    submitted.value = true
     toast.success(`发布成功，共上传 ${uploadedKeys.length} 张作品`)
     void router.replace(`/wallpapers/${created.id}`)
   } catch (err) {
@@ -242,11 +252,24 @@ async function handleSubmit(): Promise<void> {
   }
 }
 
+function handleBeforeUnload(e: BeforeUnloadEvent): void {
+  if (!hasUnsavedDraft.value) return
+  e.preventDefault()
+  e.returnValue = ''
+}
+
+onBeforeRouteLeave(() => {
+  if (!hasUnsavedDraft.value) return true
+  return window.confirm('当前还有未发布的投稿内容，确定要离开页面吗？')
+})
+
 onMounted(async () => {
+  window.addEventListener('beforeunload', handleBeforeUnload)
   await feedStore.ensureMetaLoaded()
 })
 
 onUnmounted(() => {
+  window.removeEventListener('beforeunload', handleBeforeUnload)
   for (const img of draftImages.value) {
     URL.revokeObjectURL(img.previewUrl)
   }
@@ -260,7 +283,7 @@ onUnmounted(() => {
         <div>
           <h1 class="text-2xl font-extrabold tracking-tight text-ink">投稿作品</h1>
           <p class="mt-1 text-xs sm:text-sm text-ink-muted">
-            支持单帖上传 1~{{ MAX_IMAGES }} 张任意比例静态图（JPG / PNG / WebP，单张 ≤ 20 MB），支持自由创建新标签。
+            支持单次上传 1~{{ MAX_IMAGES }} 张任意比例静态图（JPG / PNG / WebP，单张 ≤ 20 MB），支持自由创建新标签。
           </p>
         </div>
         <span class="text-xs font-bold text-ink-subtle tabular-nums">
