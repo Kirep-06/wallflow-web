@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { onMounted, ref, watch } from 'vue'
+
+defineOptions({ name: 'HotView' })
 import { Flame, RefreshCw } from 'lucide-vue-next'
 import { ApiError, ErrorCode, getFriendlyErrorMessage } from '@/api/errors'
 import EmptyState from '@/components/common/EmptyState.vue'

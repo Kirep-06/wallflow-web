@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
+
+defineOptions({ name: 'DiscoverView' })
 import { useRoute, useRouter } from 'vue-router'
 import { ChevronLeft, ChevronRight, Flame, Hash, Sparkles, X } from 'lucide-vue-next'
 import { ApiError, ErrorCode, getFriendlyErrorMessage } from '@/api/errors'
@@ -196,10 +198,15 @@ function handleUpdateItem(id: string, patch: Partial<WallpaperSummary>): void {
 }
 
 watch(
-  () => [route.query.tag_id, route.query.q],
+  () => [route.name, route.query.tag_id, route.query.q],
   () => {
+    if (route.name !== 'discover') return
+    const prevTag = activeTagId.value
+    const prevQ = searchQuery.value
     syncFromRoute()
-    void fetchFirstPage()
+    if (activeTagId.value !== prevTag || searchQuery.value !== prevQ) {
+      void fetchFirstPage()
+    }
   },
 )
 

@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { onMounted, ref, watch } from 'vue'
+
+defineOptions({ name: 'FollowingView' })
 import { useRouter } from 'vue-router'
 import { Compass, Lock, RefreshCw, Users } from 'lucide-vue-next'
 import { ApiError, ErrorCode, getFriendlyErrorMessage } from '@/api/errors'

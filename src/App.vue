@@ -25,7 +25,11 @@ watch(
     <AppHeader />
 
     <main class="flex-1">
-      <RouterView />
+      <RouterView v-slot="{ Component }">
+        <KeepAlive :include="['DiscoverView', 'HotView', 'FollowingView']">
+          <component :is="Component" />
+        </KeepAlive>
+      </RouterView>
     </main>
 
     <footer class="mt-16 border-t border-line bg-[#FAFAFA]">
