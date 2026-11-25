@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
   ArrowLeft,
@@ -48,6 +48,7 @@ const notFound = ref(false)
 
 const likeLock = ref(false)
 const favLock = ref(false)
+const rawImgRef = ref<HTMLImageElement | null>(null)
 const rawLoaded = ref(false)
 const rawError = ref(false)
 const rawRetryKey = ref(0)
@@ -97,6 +98,14 @@ const orientationLabel = computed(() => {
   }
   return wallpaper.value ? formatOrientation(wallpaper.value.orientation) : ''
 })
+
+function syncRawLoadedFromCache(): void {
+  const el = rawImgRef.value
+  if (el && el.complete && el.naturalWidth > 0) {
+    rawLoaded.value = true
+    rawError.value = false
+  }
+}
 
 function retryRawImage(): void {
   rawError.value = false
@@ -280,6 +289,14 @@ function goBack(): void {
   }
 }
 
+watch(
+  () => [currentImage.value?.raw_url, rawRetryKey.value],
+  async () => {
+    await nextTick()
+    syncRawLoadedFromCache()
+  },
+)
+
 watch(wallpaperId, () => void loadDetail())
 watch(
   () => authStore.sessionVersion,
@@ -376,17 +393,18 @@ onMounted(() => void loadDetail())
                 <img
                   v-if="!rawLoaded && currentImage?.thumb_url"
                   :src="currentImage.thumb_url"
-                  alt=""
-                  aria-hidden="true"
-                  class="max-h-[78vh] w-auto max-w-full rounded-lg object-contain blur-xs opacity-75"
+                  :alt="wallpaper.title"
+                  class="max-h-[78vh] w-auto max-w-full rounded-lg object-contain cursor-zoom-in shadow-xs"
+                  @click="lightboxOpen = true"
                 />
                 <img
                   v-if="currentImage"
+                  ref="rawImgRef"
                   :key="`${currentImage.raw_url}-${rawRetryKey}`"
                   :src="currentImage.raw_url"
                   :alt="wallpaper.title"
                   class="max-h-[78vh] w-auto max-w-full rounded-lg object-contain cursor-zoom-in transition-opacity duration-300 shadow-xs"
-                  :class="rawLoaded ? 'opacity-100' : 'opacity-0 absolute'"
+                  :class="rawLoaded ? 'opacity-100' : 'opacity-0 absolute pointer-events-none'"
                   @load="rawLoaded = true"
                   @error="rawError = true"
                   @click="lightboxOpen = true"
@@ -404,6 +422,12 @@ onMounted(() => void loadDetail())
                   class="inline-flex h-6 items-center rounded-full bg-black/65 px-2.5 text-[11px] font-medium tabular-nums text-white"
                 >
                   {{ resolutionText }}
+                </span>
+                <span
+                  v-if="!rawLoaded && !rawError"
+                  class="inline-flex h-6 items-center rounded-full bg-black/60 px-2.5 text-[11px] font-medium text-white/90"
+                >
+                  原图加载中...
                 </span>
               </div>
 
