@@ -423,7 +423,7 @@ onMounted(async () => {
           </h1>
           <p class="text-xs text-ink-subtle tabular-nums">
             已在当前加载的 {{ items.length }} 件作品中匹配到 {{ displayItems.length }} 件
-            <span v-if="hasMore">，可点击下方继续加载更多作品以扩大匹配范围</span>
+            <span v-if="hasMore">，向下滚动将自动加载更多作品以扩大匹配范围</span>
           </p>
         </div>
         <button

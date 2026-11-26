@@ -1,9 +1,10 @@
 <script setup lang="ts">
+import { nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { Loader2 } from 'lucide-vue-next'
 import type { WallpaperSummary } from '@/types/api'
 import PixivArtworkCard from './PixivArtworkCard.vue'
 
-withDefaults(
+const props = withDefaults(
   defineProps<{
     items: WallpaperSummary[]
     loading?: boolean
@@ -26,6 +27,63 @@ const emit = defineEmits<{
   updateItem: [id: string, patch: Partial<WallpaperSummary>]
   unliked: [id: string]
 }>()
+
+const sentinelRef = ref<HTMLElement | null>(null)
+let observer: IntersectionObserver | null = null
+let lastCountBeforeLoad = 0
+
+function triggerLoadMore(): void {
+  if (!props.hasMore || props.loading || props.loadingMore) return
+  lastCountBeforeLoad = props.items.length
+  emit('loadMore')
+}
+
+function checkSentinelVisible(): void {
+  const el = sentinelRef.value
+  if (!el || !props.hasMore || props.loading || props.loadingMore) return
+  const rect = el.getBoundingClientRect()
+  if (rect.top <= window.innerHeight + 420) {
+    triggerLoadMore()
+  }
+}
+
+function setupObserver(): void {
+  observer?.disconnect()
+  observer = null
+  if (typeof IntersectionObserver === 'undefined' || !sentinelRef.value) return
+  observer = new IntersectionObserver(
+    (entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) {
+        triggerLoadMore()
+      }
+    },
+    { rootMargin: '0px 0px 420px 0px' },
+  )
+  observer.observe(sentinelRef.value)
+}
+
+watch(sentinelRef, () => {
+  setupObserver()
+})
+
+watch(
+  () => props.loadingMore,
+  async (now, prev) => {
+    if (prev && !now && props.hasMore && props.items.length > lastCountBeforeLoad) {
+      await nextTick()
+      checkSentinelVisible()
+    }
+  },
+)
+
+onMounted(() => {
+  setupObserver()
+})
+
+onUnmounted(() => {
+  observer?.disconnect()
+  observer = null
+})
 </script>
 
 <template>
@@ -60,18 +118,26 @@ const emit = defineEmits<{
       />
     </div>
 
-    <!-- 底部加载更多 -->
-    <div v-if="!loading && items.length > 0" class="mt-10 flex justify-center">
-      <button
+    <!-- 底部自动无限滚动哨兵 -->
+    <div v-if="!loading && items.length > 0" class="mt-10 flex justify-center min-h-10 items-center">
+      <div
         v-if="hasMore"
-        type="button"
-        :disabled="loadingMore"
-        class="inline-flex h-10 items-center justify-center gap-2 rounded-full bg-surface hover:bg-surface-hover px-8 text-sm font-bold text-ink transition-colors cursor-pointer disabled:opacity-60"
-        @click="emit('loadMore')"
+        ref="sentinelRef"
+        class="flex items-center justify-center gap-2 py-2 text-xs text-ink-subtle"
       >
-        <Loader2 v-if="loadingMore" class="h-4 w-4 animate-spin text-accent" />
-        <span>{{ loadingMore ? '加载中...' : '查看更多作品' }}</span>
-      </button>
+        <template v-if="loadingMore">
+          <Loader2 class="h-4 w-4 animate-spin text-accent" />
+          <span>正在加载更多作品...</span>
+        </template>
+        <button
+          v-else
+          type="button"
+          class="text-xs text-ink-subtle hover:text-ink transition-colors cursor-pointer"
+          @click="triggerLoadMore"
+        >
+          下滑自动加载更多
+        </button>
+      </div>
       <p v-else class="text-xs text-ink-subtle">{{ endText }}</p>
     </div>
   </div>
