@@ -80,7 +80,7 @@ async function handleSubmit(): Promise<void> {
       nickname: nickname.value.trim() || undefined,
     })
     feedStore.resetHotCache()
-    toast.success(`注册成功，欢迎加入柔风壁纸，${user.nickname}`)
+    toast.success(`注册成功，欢迎加入 WallFlow，${user.nickname}`)
     void router.replace(redirectTarget.value)
   } catch (err) {
     if (err instanceof ApiError && err.code === ErrorCode.USERNAME_EXISTS) {
@@ -108,7 +108,7 @@ async function handleSubmit(): Promise<void> {
         />
         <div class="absolute inset-0 bg-gradient-to-t from-black/75 via-black/25 to-transparent" />
         <div class="relative z-10 space-y-1.5">
-          <p class="text-base font-extrabold tracking-tight text-white">柔风画廊</p>
+          <p class="text-base font-extrabold tracking-tight text-white">WallFlow</p>
           <p class="text-xs leading-relaxed text-white/85">
             上传原图插画、关注画师、建立你的专属收藏库。
           </p>

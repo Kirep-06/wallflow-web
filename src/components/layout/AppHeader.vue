@@ -162,7 +162,7 @@ onUnmounted(() => {
 <template>
   <header class="sticky top-0 z-40 border-b border-line bg-white/95 backdrop-blur-sm">
     <div class="gallery-container flex h-16 items-center justify-between gap-4">
-      <!-- 左侧：柔风画廊专属品牌标 + 主导航 Tab -->
+      <!-- 左侧：WallFlow 专属品牌标 + 主导航 Tab -->
       <div class="flex items-center gap-6 shrink-0">
         <RouterLink
           to="/"
@@ -180,7 +180,7 @@ onUnmounted(() => {
             </svg>
           </span>
           <span class="text-[19px] font-extrabold tracking-tight text-accent leading-none">
-            柔风画廊
+            WallFlow
           </span>
         </RouterLink>
 

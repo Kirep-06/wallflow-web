@@ -287,7 +287,7 @@ onMounted(async () => {
     </div>
 
     <div class="gallery-container pt-6 space-y-10">
-      <h1 v-if="isHomeOverview" class="sr-only">柔风画廊 · 发现精选插画与高清壁纸</h1>
+      <h1 v-if="isHomeOverview" class="sr-only">WallFlow · 发现精选插画与高清壁纸</h1>
 
       <!-- 2. 首页概览态：Pixiv 风格「排行榜」横向精选横排 -->
       <section v-if="isHomeOverview && (hotShelfLoading || hotTopTen.length > 0)" class="space-y-4">

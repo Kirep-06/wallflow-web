@@ -37,7 +37,7 @@ watch(
         class="gallery-container py-7 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-ink-subtle"
       >
         <div class="flex items-center gap-2">
-          <span class="font-bold text-accent tracking-tight text-sm">柔风画廊</span>
+          <span class="font-bold text-accent tracking-tight text-sm">WallFlow</span>
           <span>·</span>
           <span>插画与原图创作社区</span>
         </div>

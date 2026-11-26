@@ -91,7 +91,7 @@ async function handleSubmit(): Promise<void> {
         />
         <div class="absolute inset-0 bg-gradient-to-t from-black/75 via-black/25 to-transparent" />
         <div class="relative z-10 space-y-1.5">
-          <p class="text-base font-extrabold tracking-tight text-white">柔风画廊</p>
+          <p class="text-base font-extrabold tracking-tight text-white">WallFlow</p>
           <p class="text-xs leading-relaxed text-white/85">
             收藏原图插画、关注喜欢的画师，探索纯标签驱动的创作社区。
           </p>

@@ -8,7 +8,7 @@ import EmptyState from '@/components/common/EmptyState.vue'
     <div class="mx-auto max-w-xl">
       <EmptyState
         title="404 · 页面走丢了"
-        description="你访问的页面不存在或已被移动，回到柔风画廊继续探索高清作品吧。"
+        description="你访问的页面不存在或已被移动，回到 WallFlow 继续探索高清作品吧。"
       >
         <template #icon>
           <Compass class="h-5 w-5 text-ink-muted" />
