@@ -171,12 +171,28 @@ onUnmounted(() => {
         >
           <span
             aria-hidden="true"
-            class="flex h-8 w-8 items-center justify-center rounded-lg bg-accent text-white shadow-xs transition-transform group-hover:scale-105"
+            class="flex h-8 w-8 items-center justify-center rounded-lg shadow-xs transition-transform group-hover:scale-105 overflow-hidden"
           >
-            <svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <rect x="3.5" y="4.5" width="17" height="15" rx="3" />
-              <path d="M6.5 13.5c2.2-2.2 4.3-2.2 6.5 0s4.3 2.2 4.5.2" />
-              <circle cx="9" cy="9.5" r="1.25" fill="currentColor" stroke="none" />
+            <svg viewBox="0 0 64 64" class="h-8 w-8" fill="none">
+              <defs>
+                <linearGradient id="wf-header-bg" x1="6" y1="4" x2="58" y2="60" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#2BB5FF" />
+                  <stop offset="100%" stop-color="#0082EC" />
+                </linearGradient>
+              </defs>
+              <rect width="64" height="64" rx="16" fill="url(#wf-header-bg)" />
+              <path
+                d="M32 11.5L33.4 15.1L37 16.5L33.4 17.9L32 21.5L30.6 17.9L27 16.5L30.6 15.1Z"
+                fill="#FFFFFF"
+                fill-opacity="0.95"
+              />
+              <path
+                d="M14.5 23.5L22.5 44C23.2 45.7 25.6 45.7 26.4 44L32 31.2L37.6 44C38.4 45.7 40.8 45.7 41.5 44L49.5 23.5"
+                stroke="#FFFFFF"
+                stroke-width="6"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
             </svg>
           </span>
           <span class="text-[19px] font-extrabold tracking-tight text-accent leading-none">
