@@ -3,7 +3,7 @@ import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { Eye, EyeOff, Loader2, UserPlus } from 'lucide-vue-next'
 import { ApiError, ErrorCode, getFriendlyErrorMessage } from '@/api/errors'
-import { generateArtworkDataUri } from '@/mocks/artwork'
+import AuthShowcasePanel from '@/components/auth/AuthShowcasePanel.vue'
 import { useAuthStore } from '@/stores/auth'
 import { useFeedStore } from '@/stores/feed'
 import { useToastStore } from '@/stores/toast'
@@ -26,14 +26,6 @@ const usernameError = ref('')
 const passwordError = ref('')
 const confirmError = ref('')
 const generalError = ref('')
-
-const heroBackdrop = generateArtworkDataUri({
-  seed: 4412,
-  scene: 'cyberpunk',
-  width: 1440,
-  height: 1920,
-  palette: ['#090D1F', '#1E113A', '#38BDF8', '#F43F5E'],
-})
 
 const redirectTarget = computed(() => {
   const raw = route.query.redirect
@@ -99,21 +91,11 @@ async function handleSubmit(): Promise<void> {
     <div
       class="mx-auto grid max-w-4xl grid-cols-1 md:grid-cols-12 overflow-hidden rounded-2xl border border-line bg-white shadow-[0_12px_40px_rgba(0,0,0,0.08)]"
     >
-      <!-- 左侧摄影画框 -->
-      <div class="relative hidden md:flex md:col-span-5 flex-col justify-end p-8 overflow-hidden bg-[#0E1726]">
-        <img
-          :src="heroBackdrop"
-          alt=""
-          class="absolute inset-0 h-full w-full object-cover opacity-90"
-        />
-        <div class="absolute inset-0 bg-gradient-to-t from-black/75 via-black/25 to-transparent" />
-        <div class="relative z-10 space-y-1.5">
-          <p class="text-base font-extrabold tracking-tight text-white">WallFlow</p>
-          <p class="text-xs leading-relaxed text-white/85">
-            上传原图插画、关注画师、建立你的专属收藏库。
-          </p>
-        </div>
-      </div>
+      <!-- 左侧社区精选壁纸展框 -->
+      <AuthShowcasePanel
+        variant="register"
+        subtitle="上传原图插画、关注画师、建立你的专属收藏库。"
+      />
 
       <!-- 右侧表单 -->
       <div class="md:col-span-7 p-6 sm:p-10">

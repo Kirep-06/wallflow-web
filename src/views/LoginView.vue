@@ -3,7 +3,7 @@ import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { Eye, EyeOff, Loader2, LogIn } from 'lucide-vue-next'
 import { getFriendlyErrorMessage } from '@/api/errors'
-import { generateArtworkDataUri } from '@/mocks/artwork'
+import AuthShowcasePanel from '@/components/auth/AuthShowcasePanel.vue'
 import { USE_MOCK } from '@/services/config'
 import { useAuthStore } from '@/stores/auth'
 import { useFeedStore } from '@/stores/feed'
@@ -20,14 +20,6 @@ const password = ref('')
 const showPassword = ref(false)
 const submitting = ref(false)
 const errorMsg = ref('')
-
-const heroBackdrop = generateArtworkDataUri({
-  seed: 9012,
-  scene: 'aurora',
-  width: 1440,
-  height: 1920,
-  palette: ['#070D1D', '#10253A', '#34D399', '#38BDF8'],
-})
 
 const redirectTarget = computed(() => {
   const raw = route.query.redirect
@@ -82,21 +74,18 @@ async function handleSubmit(): Promise<void> {
     <div
       class="mx-auto grid max-w-4xl grid-cols-1 md:grid-cols-12 overflow-hidden rounded-2xl border border-line bg-white shadow-[0_12px_40px_rgba(0,0,0,0.08)]"
     >
-      <!-- 左侧摄影画框 -->
-      <div class="relative hidden md:flex md:col-span-5 flex-col justify-end p-8 overflow-hidden bg-[#0E1726]">
-        <img
-          :src="heroBackdrop"
-          alt=""
-          class="absolute inset-0 h-full w-full object-cover opacity-90"
-        />
-        <div class="absolute inset-0 bg-gradient-to-t from-black/75 via-black/25 to-transparent" />
-        <div class="relative z-10 space-y-1.5">
-          <p class="text-base font-extrabold tracking-tight text-white">WallFlow</p>
-          <p class="text-xs leading-relaxed text-white/85">
-            收藏原图插画、关注喜欢的画师，探索纯标签驱动的创作社区。
-          </p>
-        </div>
-      </div>
+      <!-- 左侧社区精选壁纸展框 -->
+      <AuthShowcasePanel
+        variant="login"
+        subtitle="收藏原图插画、关注喜欢的画师，探索纯标签驱动的创作社区。"
+        :pinned-artwork="{
+          id: '258',
+          title: '空渡り',
+          authorName: 'mocha@新刊委託中',
+          imageUrl:
+            'https://cdn.kirep.top/wallpapers/5/20261126/c568b73569c3a039224aa41d9136d2eb.png?imageView2/2/w/800/h/1400/format/webp/q/85',
+        }"
+      />
 
       <!-- 右侧表单 -->
       <div class="md:col-span-7 p-6 sm:p-10">
