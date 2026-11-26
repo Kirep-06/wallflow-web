@@ -1,10 +1,13 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
   ArrowLeft,
+  ArrowRight,
   Bookmark,
   Calendar,
+  ChevronLeft,
+  ChevronRight,
   Download,
   Heart,
   ImageOff,
@@ -18,6 +21,7 @@ import EmptyState from '@/components/common/EmptyState.vue'
 import FollowButton from '@/components/common/FollowButton.vue'
 import UserAvatar from '@/components/common/UserAvatar.vue'
 import CommentSection from '@/components/wallpaper/CommentSection.vue'
+import PixivArtworkCard from '@/components/wallpaper/PixivArtworkCard.vue'
 import WallpaperLightbox from '@/components/wallpaper/WallpaperLightbox.vue'
 import { interactionService } from '@/services/interaction'
 import { userService } from '@/services/user'
@@ -25,7 +29,13 @@ import { wallpaperService } from '@/services/wallpaper'
 import { useAuthStore } from '@/stores/auth'
 import { useFeedStore } from '@/stores/feed'
 import { useToastStore } from '@/stores/toast'
-import type { AllowedImageMime, FollowActionResult, PublicUserProfile, WallpaperDetail } from '@/types/api'
+import type {
+  AllowedImageMime,
+  FollowActionResult,
+  PublicUserProfile,
+  WallpaperDetail,
+  WallpaperSummary,
+} from '@/types/api'
 import {
   computeOrientation,
   formatBytes,
@@ -43,11 +53,13 @@ const toast = useToastStore()
 
 const wallpaper = ref<WallpaperDetail | null>(null)
 const authorProfile = ref<PublicUserProfile | null>(null)
+const authorOtherWorks = ref<WallpaperSummary[]>([])
 const loading = ref(true)
 const notFound = ref(false)
 
 const likeLock = ref(false)
 const favLock = ref(false)
+const stageRef = ref<HTMLElement | null>(null)
 const rawImgRef = ref<HTMLImageElement | null>(null)
 const rawLoaded = ref(false)
 const rawError = ref(false)
@@ -98,7 +110,7 @@ const stageBoxStyle = computed(() => {
   const ratio = img.width / img.height
   return {
     aspectRatio: `${img.width} / ${img.height}`,
-    width: `min(100%, ${img.width}px, calc(78vh * ${ratio.toFixed(6)}))`,
+    width: `min(100%, ${img.width}px, calc(min(74vh, 100vh - 210px) * ${ratio.toFixed(6)}))`,
   }
 })
 const orientationLabel = computed(() => {
@@ -122,11 +134,21 @@ function retryRawImage(): void {
   rawRetryKey.value += 1
 }
 
+function ensureStageVisible(): void {
+  const el = stageRef.value
+  if (!el) return
+  const rect = el.getBoundingClientRect()
+  if (rect.top < 64 || rect.bottom < 220) {
+    el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
+}
+
 function selectDetailImage(idx: number): void {
   if (idx === activeImageIndex.value) return
   rawLoaded.value = false
   rawError.value = false
   activeImageIndex.value = idx
+  ensureStageVisible()
 }
 
 function stepDetailImage(delta: number): void {
@@ -137,6 +159,32 @@ function stepDetailImage(delta: number): void {
   activeImageIndex.value = (activeImageIndex.value + delta + len) % len
 }
 
+function handleKeyDown(e: KeyboardEvent): void {
+  if (lightboxOpen.value || detailImages.value.length <= 1) return
+  const target = e.target as HTMLElement | null
+  if (
+    target &&
+    (target.tagName === 'INPUT' ||
+      target.tagName === 'TEXTAREA' ||
+      target.tagName === 'SELECT' ||
+      target.isContentEditable)
+  ) {
+    return
+  }
+  if (e.key === 'ArrowLeft') {
+    e.preventDefault()
+    stepDetailImage(-1)
+  } else if (e.key === 'ArrowRight') {
+    e.preventDefault()
+    stepDetailImage(1)
+  }
+}
+
+function handleUpdateOtherWork(id: string, patch: Partial<WallpaperSummary>): void {
+  const target = authorOtherWorks.value.find((item) => item.id === id)
+  if (target) Object.assign(target, patch)
+}
+
 async function loadDetail(): Promise<void> {
   if (!wallpaperId.value) return
   loading.value = true
@@ -145,14 +193,19 @@ async function loadDetail(): Promise<void> {
   rawError.value = false
   failedThumbs.value = {}
   activeImageIndex.value = 0
+  authorOtherWorks.value = []
   try {
     const detail = await wallpaperService.getWallpaperDetail(wallpaperId.value)
     wallpaper.value = detail
-    try {
-      authorProfile.value = await userService.getUserPublicProfile(detail.author.id)
-    } catch {
-      authorProfile.value = null
-    }
+    const [profileRes, worksRes] = await Promise.allSettled([
+      userService.getUserPublicProfile(detail.author.id),
+      userService.listUserWallpapers(detail.author.id, { limit: 7 }),
+    ])
+    authorProfile.value = profileRes.status === 'fulfilled' ? profileRes.value : null
+    authorOtherWorks.value =
+      worksRes.status === 'fulfilled'
+        ? worksRes.value.items.filter((item) => item.id !== detail.id).slice(0, 6)
+        : []
   } catch (err) {
     if (err instanceof ApiError && err.code === ErrorCode.WALLPAPER_NOT_FOUND) {
       notFound.value = true
@@ -312,7 +365,14 @@ watch(
   () => void loadDetail(),
 )
 
-onMounted(() => void loadDetail())
+onMounted(() => {
+  void loadDetail()
+  window.addEventListener('keydown', handleKeyDown)
+})
+
+onUnmounted(() => {
+  window.removeEventListener('keydown', handleKeyDown)
+})
 </script>
 
 <template>
@@ -371,7 +431,7 @@ onMounted(() => void loadDetail())
         class="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-[minmax(0,1fr)_360px] gap-5 lg:gap-6 items-start"
       >
         <!-- 展台卡片与作品信息 -->
-        <div class="min-w-0 lg:col-start-1 lg:row-start-1">
+        <div ref="stageRef" class="min-w-0 lg:col-start-1 lg:row-start-1 scroll-mt-20">
           <!-- 原图展台（100% 原比例，点击放大 1:1 灯箱） -->
           <div class="rounded-2xl border border-line bg-white overflow-hidden">
             <div
@@ -422,6 +482,28 @@ onMounted(() => void loadDetail())
                 />
               </div>
 
+              <!-- 展台左右切图按钮（多图时无需滚动即可直接翻页，支持键盘 ← / →） -->
+              <template v-if="detailImages.length > 1 && !rawError">
+                <button
+                  type="button"
+                  aria-label="上一张"
+                  title="上一张（快捷键 ←）"
+                  class="absolute left-3 top-1/2 -translate-y-1/2 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-black/50 text-white backdrop-blur-xs opacity-75 group-hover:opacity-100 hover:bg-black/75 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent transition-all cursor-pointer"
+                  @click.stop="stepDetailImage(-1)"
+                >
+                  <ChevronLeft class="h-5 w-5" />
+                </button>
+                <button
+                  type="button"
+                  aria-label="下一张"
+                  title="下一张（快捷键 →）"
+                  class="absolute right-3 top-1/2 -translate-y-1/2 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-black/50 text-white backdrop-blur-xs opacity-75 group-hover:opacity-100 hover:bg-black/75 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent transition-all cursor-pointer"
+                  @click.stop="stepDetailImage(1)"
+                >
+                  <ChevronRight class="h-5 w-5" />
+                </button>
+              </template>
+
               <div class="pointer-events-none absolute top-3.5 left-3.5 flex items-center gap-1.5">
                 <span
                   v-if="detailImages.length > 1"
@@ -454,17 +536,18 @@ onMounted(() => void loadDetail())
               </button>
             </div>
 
-            <!-- 多图缩略图切换条 -->
+            <!-- 移动端多图缩略图切换条（桌面端已移入右侧固定栏，不挤占主图首屏高度） -->
             <div
               v-if="detailImages.length > 1"
-              class="flex items-center gap-2 overflow-x-auto no-scrollbar border-t border-line bg-white px-4 py-3"
+              class="flex lg:hidden items-center gap-2 overflow-x-auto no-scrollbar border-t border-line bg-white px-4 py-2.5"
             >
               <button
                 v-for="(img, idx) in detailImages"
                 :key="img.id || idx"
                 type="button"
                 :aria-label="`切换到第 ${idx + 1} 张`"
-                class="relative h-16 w-16 shrink-0 overflow-hidden rounded-lg border-2 bg-surface transition-all cursor-pointer"
+                :aria-current="idx === activeImageIndex ? 'true' : undefined"
+                class="relative h-14 w-14 shrink-0 overflow-hidden rounded-lg border-2 bg-surface transition-all cursor-pointer"
                 :class="
                   idx === activeImageIndex
                     ? 'border-accent opacity-100'
@@ -485,6 +568,11 @@ onMounted(() => void loadDetail())
                   class="h-full w-full object-cover"
                   @error="failedThumbs[idx] = true"
                 />
+                <span
+                  class="pointer-events-none absolute bottom-0.5 right-0.5 rounded bg-black/65 px-1 text-[10px] font-bold tabular-nums text-white"
+                >
+                  {{ idx + 1 }}
+                </span>
               </button>
             </div>
 
@@ -614,7 +702,75 @@ onMounted(() => void loadDetail())
             </p>
           </div>
 
-          <!-- 2. 原图下载与图片规格 -->
+          <!-- 2. 本组多图切换（桌面端常驻右侧固定栏，浏览/切换同组其他图时完全不遮挡、不滚走左侧主图） -->
+          <div v-if="detailImages.length > 1" class="hidden lg:block p-5 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <h2 class="text-xs font-bold text-ink">本组图片</h2>
+                <span class="rounded-full bg-surface px-2 py-0.5 text-[11px] font-bold tabular-nums text-ink-muted">
+                  {{ activeImageIndex + 1 }} / {{ detailImages.length }}
+                </span>
+              </div>
+              <div class="flex items-center gap-1">
+                <button
+                  type="button"
+                  aria-label="上一张"
+                  title="上一张（快捷键 ←）"
+                  class="flex h-7 w-7 items-center justify-center rounded-full border border-line bg-white text-ink-muted hover:bg-surface hover:text-ink transition-colors cursor-pointer"
+                  @click="stepDetailImage(-1)"
+                >
+                  <ChevronLeft class="h-3.5 w-3.5" />
+                </button>
+                <button
+                  type="button"
+                  aria-label="下一张"
+                  title="下一张（快捷键 →）"
+                  class="flex h-7 w-7 items-center justify-center rounded-full border border-line bg-white text-ink-muted hover:bg-surface hover:text-ink transition-colors cursor-pointer"
+                  @click="stepDetailImage(1)"
+                >
+                  <ChevronRight class="h-3.5 w-3.5" />
+                </button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-4 gap-2 max-h-[168px] overflow-y-auto pr-0.5">
+              <button
+                v-for="(img, idx) in detailImages"
+                :key="img.id || idx"
+                type="button"
+                :aria-label="`切换到第 ${idx + 1} 张`"
+                :aria-current="idx === activeImageIndex ? 'true' : undefined"
+                class="relative aspect-square overflow-hidden rounded-lg border-2 bg-surface transition-all cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                :class="
+                  idx === activeImageIndex
+                    ? 'border-accent opacity-100'
+                    : 'border-transparent opacity-75 hover:opacity-100'
+                "
+                @click="selectDetailImage(idx)"
+              >
+                <div
+                  v-if="failedThumbs[idx]"
+                  class="flex h-full w-full items-center justify-center text-ink-subtle"
+                >
+                  <ImageOff class="h-4 w-4" />
+                </div>
+                <img
+                  v-else
+                  :src="img.thumb_url"
+                  :alt="`${wallpaper.title} - ${idx + 1}`"
+                  class="h-full w-full object-cover"
+                  @error="failedThumbs[idx] = true"
+                />
+                <span
+                  class="pointer-events-none absolute bottom-1 right-1 rounded bg-black/65 px-1 text-[10px] font-bold tabular-nums text-white"
+                >
+                  {{ idx + 1 }}
+                </span>
+              </button>
+            </div>
+          </div>
+
+          <!-- 3. 原图下载与图片规格 -->
           <div class="p-5 space-y-4">
             <button
               type="button"
@@ -654,6 +810,34 @@ onMounted(() => void loadDetail())
           />
         </div>
       </div>
+
+      <!-- 画师其他作品（置于主体下方，浏览当前作品时零视觉干扰） -->
+      <section
+        v-if="!loading && !notFound && wallpaper && authorOtherWorks.length > 0"
+        class="mt-8 rounded-2xl border border-line bg-white p-5 sm:p-6 space-y-4"
+      >
+        <div class="flex items-center justify-between gap-3">
+          <h2 class="text-base font-extrabold tracking-tight text-ink">
+            {{ wallpaper.author.nickname }} 的其他作品
+          </h2>
+          <RouterLink
+            :to="`/users/${wallpaper.author.id}`"
+            class="inline-flex items-center gap-1 text-xs font-bold text-accent hover:text-accent-hover transition-colors"
+          >
+            <span>查看全部作品</span>
+            <ArrowRight class="h-3.5 w-3.5" />
+          </RouterLink>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-4">
+          <PixivArtworkCard
+            v-for="item in authorOtherWorks"
+            :key="item.id"
+            :item="item"
+            @update="handleUpdateOtherWork"
+          />
+        </div>
+      </section>
 
       <!-- 全屏灯箱预览 -->
       <WallpaperLightbox
