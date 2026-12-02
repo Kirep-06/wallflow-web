@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
+import { trackPageView } from '@/utils/analytics'
 
 declare module 'vue-router' {
   interface RouteMeta {
@@ -110,6 +111,7 @@ router.beforeEach(async (to) => {
 
 router.afterEach((to) => {
   document.title = to.meta.title ?? 'WallFlow · 插画与原图创作社区'
+  trackPageView(to.fullPath)
 })
 
 export default router
