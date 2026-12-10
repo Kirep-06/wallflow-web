@@ -88,7 +88,27 @@ const router = createRouter({
   },
 })
 
+const DEMO_GATED_PREFIXES = ['/login', '/register', '/upload', '/settings', '/me/library']
+
+function hasCookieFlag(name: string, value: string): boolean {
+  if (typeof document === 'undefined') return false
+  return document.cookie.split(';').some((pair) => pair.trim() === `${name}=${value}`)
+}
+
+function isDemoGatedPath(path: string): boolean {
+  return DEMO_GATED_PREFIXES.some((prefix) => path === prefix || path.startsWith(`${prefix}/`))
+}
+
 router.beforeEach(async (to) => {
+  if (
+    isDemoGatedPath(to.path) &&
+    hasCookieFlag('demo_gate', '1') &&
+    !hasCookieFlag('demo_unlocked', '1')
+  ) {
+    window.location.assign(`/unlock?redirect=${encodeURIComponent(to.fullPath)}`)
+    return false
+  }
+
   const authStore = useAuthStore()
   if (!authStore.hydrated) {
     await authStore.hydrate()

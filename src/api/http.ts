@@ -122,8 +122,29 @@ http.interceptors.response.use(
       tokenBridge.onAuthExpired()
     }
 
+    const demoAuthRequired = error.response?.headers?.['x-demo-auth-required'] === '1'
+    if (status === 403 && demoAuthRequired) {
+      const rawBody = envelope as
+        | (ApiEnvelope<null> & { message?: string; unlock_url?: string })
+        | undefined
+      const msg = rawBody?.msg || rawBody?.message || '当前为演示环境，需要输入访问密钥解锁写权限'
+      const unlockBase =
+        typeof rawBody?.unlock_url === 'string' && rawBody.unlock_url.startsWith('/')
+          ? rawBody.unlock_url
+          : '/unlock'
+      if (typeof window !== 'undefined' && !window.location.pathname.startsWith('/unlock')) {
+        const currentPath = `${window.location.pathname}${window.location.search}${window.location.hash}`
+        const sep = unlockBase.includes('?') ? '&' : '?'
+        window.location.assign(`${unlockBase}${sep}redirect=${encodeURIComponent(currentPath)}`)
+      }
+      return Promise.reject(new ApiError(ErrorCode.FORBIDDEN, msg, 403))
+    }
+
     if (envelope && typeof envelope.code === 'number') {
-      return Promise.reject(new ApiError(envelope.code, envelope.msg || '请求失败', status))
+      const fallbackMsg = (envelope as { message?: string }).message
+      return Promise.reject(
+        new ApiError(envelope.code, envelope.msg || fallbackMsg || '请求失败', status),
+      )
     }
 
     if (error.code === 'ECONNABORTED') {
